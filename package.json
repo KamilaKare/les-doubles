@@ -1,0 +1,7 @@
+{
+  "name":"les-doubles-noel",
+  "version":"1.0.0",
+  "private":true,
+  "engines":{"node":"24.x"},
+  "scripts":{"build":"node --check api/game.js","test":"node tests/game.js && node tests/budget.js","start":"node local.js"}
+}
