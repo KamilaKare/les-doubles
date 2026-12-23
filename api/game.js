@@ -6,7 +6,8 @@ const token=()=>randomBytes(24).toString('hex');
 const digest=s=>createHash('sha256').update(s).digest();
 const hash=s=>digest(s).toString('hex');
 const code=()=>Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join('');
-const cap=Math.min(300,Math.max(1,parseInt(process.env.MAX_AI_TURNS)||80));
+const mystery=require("../lib/mystery");
+const cap=Math.min(400,Math.max(1,parseInt(process.env.MAX_AI_TURNS)||400));
 const emoji=['😂','😭','❤️','🔥','👏','🤡'];
 class UserError extends Error{}
 function must(ok,msg='Vérifie les champs renseignés.'){if(!ok)throw new UserError(msg)}
@@ -39,14 +40,16 @@ function begin(g,b){
   must(['lobby','break','results'].includes(g.phase),'Une scène est déjà en cours.');
   g.active=Object.keys(g.people).filter(x=>g.people[x].ready);
   must(g.active.length>=2,'Il faut au moins deux doubles prêts.');
-  g.secret=b.secret===true;
+  if(b.traitor)must(g.active.length>=3,'Il faut trois doubles prêts pour enquêter.');
+  g.caseFile=b.traitor===true?mystery.draw(g.active):null;
+  g.secret=!g.caseFile&&b.secret===true;
   g.scene=clean(b.scene,330); g.round++;g.turn=0;
-  g.speed=num(b.speed,15,2);g.max=Math.max(g.active.length,num(b.max,60,4));
+  g.speed=num(b.speed,15,2);g.max=Math.max(g.active.length,b.auto===true?4*g.active.length:num(b.max,60,4));
   g.chat=[];g.mask=shuffled(g.active);g.events=[];g.ballots={};
   g.phase='play';g.open=false;g.next=Date.now();g.lock=null;
   for(const p of Object.values(g.people)){p.hints=3;p.hint='';p.joker='';p.used=false}
 }
-function end(g){g.phase=g.secret?'vote':'break';g.lock=null}
+function end(g){g.phase=g.secret||g.caseFile?'vote':'break';g.lock=null}
 function live(g){return !g.demo&&!!process.env.OPENAI_API_KEY}
 function summary(g,me,admin,online){
   const p=g.people[me],results=g.phase==='results';
@@ -63,7 +66,11 @@ function summary(g,me,admin,online){
     thinking:g.phase==='play'&&g.lock?label(g,g.lock.id):null,votes:Object.keys(g.ballots).length,
     live:live(g),fallback:g.chat.filter(m=>m.fallback).length,expires:g.created+86400000};
   if(admin)Object.assign(out,{spent:g.spent,cap});
-  if(results){
+  if(g.caseFile){
+    out.traitor=true;
+    out.clue=mystery.evidence(g);
+    if(results)out.verdict=mystery.verdict(g);
+  }else if(results){
     out.key=g.mask.map(x=>g.people[x].name);
     out.rank=Object.entries(g.ballots).map(([id,answers])=>({name:g.people[id].name,
       points:100*g.mask.filter((x,i)=>x!==id&&answers[i]===ref(x)).length})).sort((a,b)=>b.points-a.points);
@@ -102,7 +109,7 @@ function change(g,b,id,host){
       p.offers=p.offers.filter(x=>x!==o);break;
     }
     case 'hint':case 'joker':
-      must(g.phase==='play'&&g.active.includes(id)&&!g.secret,'Disponible en découverte uniquement.');
+      must(g.phase==='play'&&g.active.includes(id)&&!g.secret&&!g.caseFile,'Disponible en découverte uniquement.');
       must(!p.hint&&!p.joker,'Ton intervention est en attente.');
       if(b.op==='hint'){must(p.hints>0&&live(g),'Oreillette indisponible.');p.hint=clean(b.text,120);p.hints--}
       else {must(!p.used);p.used=true;p.joker=clean(b.text,180)}
@@ -113,6 +120,10 @@ function change(g,b,id,host){
     }
     case 'vote':{
       must(g.phase==='vote'&&g.active.includes(id)&&!g.ballots[id],'Vote fermé ou déjà reçu.');
+      if(g.caseFile){
+        must(g.active.some(x=>g.people[x].ref===b.suspect),'Choisis un double en jeu.');
+        g.ballots[id]=b.suspect;break;
+      }
       const a=b.answers;must(Array.isArray(a)&&a.length===g.active.length&&new Set(a).size===a.length&&a.every(r=>g.active.some(x=>g.people[x].ref===r)),'Attribue un prénom différent à chaque masque.');
       g.ballots[id]=a;break;
     }
@@ -133,7 +144,7 @@ function change(g,b,id,host){
       const m=g.chat.find(x=>x.n===b.n);must(m);m.text='Message masqué.';m.reacts={};break;
     }
     case 'results':must(g.phase==='vote');g.phase='results';break;
-    case 'lobby':must(['break','results'].includes(g.phase));g.phase='lobby';g.open=true;g.chat=[];g.secret=false;g.mask=[];g.active=[];g.scene='';g.ballots={};break;
+    case 'lobby':must(['break','results'].includes(g.phase));g.phase='lobby';g.caseFile=null;g.open=true;g.chat=[];g.secret=false;g.mask=[];g.active=[];g.scene='';g.ballots={};break;
     default:must(false);
   }
 }

@@ -20,7 +20,7 @@ Une TV pour le canal des doubles, un téléphone pour piloter, un téléphone pa
 
 Ne communique jamais les clés aux invités. Utilise une clé API personnelle. L’application n’a besoin d’aucune clé Supabase publique. Seule la clé organisateur est saisie sur le domaine de production, en HTTPS, avant projection. L’accès hôte reste sur cet appareil.
 
-**Options facultatives** · PUBLIC_ORIGIN permet d’imposer l’adresse du QR code, par exemple https://mon-domaine.vercel.app sans barre finale. Par défaut, le site utilise VERCEL_PROJECT_PRODUCTION_URL si disponible, sinon l’adresse ouverte. OPENAI_MODEL vaut gpt-4.1-mini par défaut. Utilise un modèle compatible Chat Completions, temperature et max_completion_tokens. MAX_AI_TURNS limite les tours IA réservés par salon, 80 par défaut et 300 maximum. Une réservation peut déclencher un appel de génération et un appel de modération. Les tours annulés ou défaillants restent comptés. Ce plafond ne fixe aucun montant en euros.
+**Options facultatives** · PUBLIC_ORIGIN permet d’imposer l’adresse du QR code, par exemple https://mon-domaine.vercel.app sans barre finale. Par défaut, le site utilise VERCEL_PROJECT_PRODUCTION_URL si disponible, sinon l’adresse ouverte. OPENAI_MODEL vaut gpt-4.1-mini par défaut. Utilise un modèle compatible Chat Completions, temperature et max_completion_tokens. MAX_AI_TURNS limite les tours IA réservés par salon, 400 par défaut et 400 maximum. Une réservation peut déclencher un appel de génération et un appel de modération. Les tours annulés ou défaillants restent comptés. Ce plafond ne fixe aucun montant en euros.
 
 ## Répéter avant l’arrivée des amis
 
@@ -62,3 +62,11 @@ Les tests de livraison couvrent un parcours à deux participants dans Chromium, 
 Les changements validés sur main déclenchent un déploiement dès que Vercel est relié au dépôt. Conserver les secrets dans Vercel, hors Git et hors des aperçus publics. Les tests de npm test sont hors ligne. Les migrations SQL restent une opération distincte dans Supabase.
 
 Chaque tour utilise uniquement le portrait du double actif, le scénario, jusqu’à trois événements récents, un maximum de vingt pseudonymes comme repères et les dix derniers messages au plus. Les autres doubles continuent à participer. Le JSON variable est limité à 6 000 octets UTF-8. Les instructions système fixes s’ajoutent à ce budget. L’historique le plus ancien est retiré en premier. La génération est plafonnée à 120 tokens, la réplique affichée à 32 mots et 250 caractères. Les messages ne sont pas tous renvoyés au modèle à chaque tour.
+
+## Manche 2 · Le traître de Noël
+
+Dans la console, sélectionne **2 · Le traître de Noël** avec au moins trois doubles prêts. Le salon et les portraits sont conservés. Choisis une enquête, ou écris un méfait commis à minuit par un seul double. Le serveur tire le coupable au sort à chaque lancement. Même son propriétaire enquête. Les jokers et l’oreillette sont désactivés.
+
+Laisse Répliques vide pour quatre interventions par double en moyenne, ou saisis un total de 4 à 60. À mi-parcours, la photo innocente un tiers des doubles (arrondi inférieur). Un arrêt anticipé affiche aussi cet indice. À la fin, chacun vote une fois, même pour son propre double. Attends les votes avant de dévoiler le traître. Il est démasqué seulement s’il arrive seul en tête. La TV montre les totaux sans identifier les votants. En répétition, les huit figurants ne votent pas. Ajoute des invités pour tester le vote.
+
+Le compteur de la console indique les réservations IA restantes pour tout le salon, toutes manches confondues. Un tour commencé puis annulé ou remplacé par une réplique locale peut être décompté.

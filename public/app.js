@@ -75,7 +75,7 @@ function home(admin=false){
   nav.innerHTML=btn(admin?'home':'admin',admin?'Jouer':'Organiser','alt tiny');
   root.innerHTML=`<div class="home"><section class="hero">${art}<h1 class="title">Les <i>Doubles.</i></h1>
    <p>Crée ton double IA. Regarde-le improviser avec tes amis. Sauras-tu les reconnaître ?</p></section>
-   <section class="card stack"><div class="eyebrow">Manche 01 &nbsp; / &nbsp; Qui suis-je ?</div>
+   <section class="card stack"><div class="eyebrow">01 · Qui suis-je ? &nbsp; / &nbsp; 02 · Le traître de Noël</div>
    ${admin?`<h2>Aux commandes</h2><form id="create" class="stack">
    <label>Clé de l’organisateur<input id="password" type="password" autocomplete="off" required></label>
    <button>Créer le salon</button>${btn('demo','Répétition · 8 doubles fictifs','purple')}
@@ -145,20 +145,27 @@ function messages(s,phone=false){
   <div class="reactions">${reactions.map((e,i)=>phone?btn('react',e+' '+(m.reactions[i]||''),m.mine===e?'selected':'',m.n+'|'+i):m.reactions[i]?`<span>${e} ${m.reactions[i]}</span>`:'').join('')}</div></div></div>`).join('')||'<p class="center">Les doubles préparent leur entrée…</p>'}</div></div>`;
 }
 function results(s){
+  if(s.traitor){
+    const {suspects,outcome}=s.verdict, culprit=suspects.find(p=>p.guilty);
+    return `<section class="stack narrow"><div class="eyebrow">🕵🏾 Le traître de Noël · Verdict</div>
+      <h1>${esc(culprit.name)} IA</h1><h2>${outcome}</h2>
+      <div class="card stack">${suspects.map(p=>`<div class="row">${face(p.icon)}<b class="stretch">${esc(p.name)} IA ${p.guilty?'· Traître':''}</b>${tag(p.count+' voix',p.guilty)}</div>`).join('')}</div>
+      <small>Le traître devait éviter d’arriver seul en tête des votes.</small></section>`;
+  }
   return `<div class="stack"><h1>Bas les masques !</h1><div class="split"><section class="card stack"><h2>Qui était qui ?</h2>
   ${s.key.map((name,i)=>`<div class="row">${face(i%12)}<b class="stretch">${s.aliases[i]}</b><span>${esc(name)} IA</span></div>`).join('')}</section>
   <section class="card stack"><h2>Le classement</h2>${s.rank.map((p,i)=>`<div class="row"><strong class="stretch">${i===0?'🏆 ':''}${esc(p.name)}</strong>${tag(p.points+' pts')}</div>`).join('')||'<p>Aucun bulletin.</p>'}
   <small>100 points par ami reconnu. Ton propre double ne compte pas.</small></section></div></div>`;
 }
 function banner(s){
-  return `<div class="line between"><div class="line">${tag(phaseNames[s.phase],s.phase!=='play')}<b>${s.secret?'Incognito':'Découverte'}</b></div>
-  ${s.phase==='vote'?tag(s.votes+' votes reçus'):tag(s.turn+' / '+s.max+' répliques')}</div><div class="scene">${esc(s.scene)}</div>`;
+  return `<div class="line between"><div class="line">${tag(phaseNames[s.phase],s.phase!=='play')}<b>${s.traitor?'🕵🏾 Le traître de Noël':s.secret?'Incognito':'Découverte'}</b></div>
+  ${s.phase==='vote'?tag(s.votes+' votes reçus'):tag(s.turn+' / '+s.max+' répliques')}</div><div class="scene">${esc(s.scene)}</div>${s.traitor?`<strong>${esc(s.clue||'Un double ment. Repérez les contradictions avant le vote. Indice à mi-parcours !')}</strong>`:''}`;
 }
 function screen(s){
   if(s.phase==='lobby')return displayLobby(s);
   if(s.phase==='results')return results(s);
   return `<section class="stack">${banner(s)}${messages(s)}
-  <div class="line between">${s.phase==='vote'?tag('À vos téléphones ! Associez les doubles aux prénoms.'):s.phase==='break'?tag('Fin de la découverte · Place aux masques'):s.phase==='pause'?tag('En pause',true):`<b>${s.thinking?esc(s.thinking)+' écrit…':'✦ À suivre…'}</b>`}
+  <div class="line between">${s.phase==='vote'?tag(s.traitor?'Qui ment ? Votez sur vos téléphones !':'À vos téléphones ! Associez les doubles aux prénoms.'):s.phase==='break'?tag('Fin de la découverte · Place aux masques'):s.phase==='pause'?tag('En pause',true):`<b>${s.thinking?esc(s.thinking)+' écrit…':'✦ À suivre…'}</b>`}
    <small>${s.demo?'Répétition · Répliques locales':!s.live?'Mode sans IA':s.fallback?'Répliques de secours utilisées':''}</small></div></section>`;
 }
 function phone(s){
@@ -167,33 +174,45 @@ function phone(s){
   if(s.phase==='results')return results(s);
   if(s.phase==='vote'&&p.playing&&!p.voted){
     const choices=s.roster.filter(x=>x.playing).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.ref}">${esc(p.name)}</option>`).join('');
+    if(s.traitor)return `<form class="stack card narrow" id="vote">
+      <div class="eyebrow">🕵🏾 Le traître de Noël</div><h2>Qui a menti ?</h2>
+      <p>${esc(s.clue)}</p><label>Ton suspect<select required id="suspect"><option value="">Choisir un double</option>${choices}</select></label>
+      <small>Même ton double peut être coupable. Vote unique et secret. En cas d’égalité en tête, le traître gagne.</small>
+      <button>Valider mon accusation</button></form>${messages(s)}`;
     return `<form class="stack card narrow" id="vote"><h2>À toi de deviner</h2><p>Un prénom différent par masque, toi compris. Seuls les autres rapportent des points.</p>
      ${s.aliases.map((t,i)=>`<div class="row">${face(i%12)}<b class="stretch">${t}</b><select aria-label="${t}" style="width:49%" required id="v${i}"><option value="">Qui ?</option>${choices}</select></div>`).join('')}
      <button>Valider mon vote</button></form>`;
   }
   return `<div class="stack narrow">${banner(s)}
    ${s.phase==='vote'?tag(p.voted?'Vote enregistré !':'Regarde la TV'):''}
-   ${s.phase==='play'&&!s.secret&&p.playing?`<section class="card stack">
+   ${s.phase==='play'&&!s.secret&&!s.traitor&&p.playing?`<section class="card stack">
     ${p.hint?tag('Instruction reçue · En attente'):''}
     ${s.live&&p.hints&&!p.hint?`<form id="hint" class="stack"><label>🎧 Oreillette · ${p.hints} restantes<input id="hintText" required maxlength="120" placeholder="Défends Lou…"></label><button>Souffler à mon double</button></form>`:''}
     ${!p.used&&!p.hint?`<details id="human"><summary>Joker humain · 1 disponible</summary><form id="joker" class="stack"><input maxlength="180" required id="jokerText" placeholder="Ma prochaine réplique…"><button class="purple">Prendre la parole</button></form></details>`:''}
     ${p.used?'<small>Joker utilisé</small>':''}</section>`:''}
    ${s.secret?'<small>Masques en place. Observe les tics de langage !</small>':''}${messages(s,true)}</div>`;
 }
+const cases=[
+  ['🎁 Le casse du réveillon','À minuit, les cadeaux ont été remplacés par des boîtes de sardines. Un seul double a fait le coup. Où étiez-vous au douzième coup de minuit ?'],
+  ['🍗 Le poulet disparu','À minuit, quelqu’un a vendu tout le poulet braisé du réveillon au voisin. Il reste un ticket de caisse et une tong. Confrontez vos alibis.'],
+  ['🎤 Le vocal de la honte','À minuit, un double a envoyé le karaoké du réveillon à toute la famille. Le téléphone était près du sapin. Qui y avait accès ?']
+];
 function startPanel(s){
-  return `<form class="card stack" id="start"><h2>${s.phase==='break'?'À vos masques':'Lancer une scène'}</h2>
-    <label>Mode<select id="secret"><option value="no">Découverte · Prénoms visibles</option><option value="yes" ${s.phase==='break'?'selected':''}>Incognito · Deviner les doubles</option></select></label>
-    <label>Scénario<select id="preset">${options(scenes.map(x=>x[0]))}<option value="10">✎ Scénario libre</option></select></label>
+  const ready=s.roster.filter(p=>p.ready).length;
+  return `<form class="card stack" id="start"><h2>Lancer une scène</h2>
+    <label>Mode<select id="secret"><option value="no">1 · Découverte · Prénoms visibles</option><option value="yes" ${s.phase==='break'?'selected':''}>1 · Incognito · Deviner les doubles</option><option value="traitor">2 · 🕵🏾 Le traître de Noël</option></select></label>
+    <small id="rules" hidden>3 doubles prêts minimum. Un coupable secret, un indice à mi-parcours et un vote par personne. En cas d’égalité en tête, le traître gagne.</small>
+    <label>Scénario<select id="preset">${options(scenes.map(x=>x[0]))}<option value="free">✎ Scénario libre</option></select></label>
     <textarea id="scene" required maxlength="330" aria-label="Situation à jouer">${scenes[0][1]}</textarea>
-    <div class="split"><label>Répliques<input type="number" id="max" min="4" max="60" value="${s.demo?12:24}"></label>
+    <div class="split"><label>Répliques<input type="number" id="max" min="4" max="60" placeholder="Auto · ${ready*4}" value="${s.demo?12:''}"></label>
     <label>Pause entre deux (s)<input type="number" id="speed" min="2" max="15" value="${s.demo?3:7}"></label></div>
-    <small>Seuls les doubles prêts jouent. Un tour minimum par double. Laisse la télévision ou la console ouverte.</small>
+    <small>Champ vide = 4 répliques par double prêt en moyenne. Sinon, saisis un total de 4 à 60. Un tour minimum par double. Laisse la télévision ou la console ouverte.</small>
     <button>▶ Lancer la scène</button></form>`;
 }
 function consoleView(s){
   const playing=['play','pause'].includes(s.phase);
   return `<div class="stack"><div class="line between"><h2>Ta console · ${room}</h2>${tag(phaseNames[s.phase])}</div>
-   <div class="line">${tag(format(s))}${tag(s.online+' en ligne')}${tag(s.demo?'Démo sans appels IA':s.live?'IA · '+s.spent+'/'+s.cap+' tours réservés':'Sans clé IA · Répliques locales',!s.live)}
+   <div class="line">${tag(format(s))}${tag(s.online+' en ligne')}${tag(s.demo?'Démo sans appels IA':s.live?Math.max(0,s.cap-s.spent)+' répliques IA restantes sur '+s.cap:'Sans clé IA · Répliques locales',!s.live)}
    ${s.fallback&&s.live?tag(s.fallback+' réponses de secours',true):''}</div>
    <div class="line">${btn('screen','📺 Ouvrir la TV','purple')}${btn('copy','Copier le lien invité')}${btn('play','Jouer aussi')}</div>
    ${s.live&&s.spent>=s.cap?tag('Limite atteinte · Répliques locales',true):''}
@@ -202,9 +221,9 @@ function consoleView(s){
     ${s.roster.map(p=>`<div class="row">${face(p.icon)}<div class="stretch"><b>${esc(p.name)}</b><br><small>${p.ready?'✓ Prêt':'Prépare son double'} · ${p.online?'En ligne':'Absent'}</small></div>
     ${btn('reset','Refaire','alt tiny',p.ref)}${btn('remove','Retirer','danger tiny',p.ref)}</div>`).join('')||'<p>Ouvre la TV pour afficher le QR code.</p>'}</div>`:
     `<div class="card stack">${banner(s)}
-    ${playing?`<div class="line">${btn(s.phase==='play'?'pause':'resume',s.phase==='play'?'Pause':'Reprendre','')}${btn('end',s.secret?'Passer au vote':'Terminer la scène')}</div>
+    ${playing?`<div class="line">${btn(s.phase==='play'?'pause':'resume',s.phase==='play'?'Pause':'Reprendre','')}${btn('end',s.secret||s.traitor?'Passer au vote':'Terminer la scène')}</div>
     <form class="stack" id="event"><input id="news" required maxlength="200" placeholder="Nouvel événement…"><div class="line">${btn('chaos','🎲 Idée surprise','alt tiny')}<button class="tiny purple">Publier</button></div></form>`:''}
-    ${s.phase==='vote'?btn('results','Dévoiler les identités',''):''}
+    ${s.phase==='vote'?btn('results',s.traitor?'Dévoiler le traître':'Dévoiler les identités',''):''}
     ${['results','break'].includes(s.phase)?btn('lobby','Rouvrir le salon'):''}
     </div>`}
    ${s.phase==='results'?results(s):''}
@@ -237,6 +256,7 @@ function paint(){
   const oldScroll=$('.feedwrap')?.scrollTop;
   root.innerHTML=s.join?(s.open?join():'<h2 class="center">Les entrées sont fermées.</h2>'):
      mode==='tv'?screen(s):mode==='host'?consoleView(s):phone(s);
+  if(keep.secret==='traitor'&&$('#preset'))configureScene(true);
   for(const [id,v] of Object.entries(keep)){
     const e=document.getElementById(id);
     if(!e)continue;
@@ -302,8 +322,8 @@ async function submit(id){
     case 'create':return auth('create');
     case 'join':return update('join',{name:val('name'),icon});
     case 'answer':return nextAnswer(step===3?+val('field'):val('field'));
-    case 'start':return update('start',{scene:val('scene'),secret:val('secret')==='yes',speed:+val('speed'),max:+val('max')});
-    case 'vote':return update('vote',{answers:data.aliases.map((_,i)=>val('v'+i))});
+    case 'start':return update('start',{traitor:val('secret')==='traitor',auto:!val('max'),scene:val('scene'),secret:val('secret')==='yes',speed:+val('speed'),max:+val('max')});
+    case 'vote':return update('vote',data.traitor?{suspect:val('suspect')}:{answers:data.aliases.map((_,i)=>val('v'+i))});
     case 'offer':if(await update(id,{ref:val('friend'),text:val('trait')})){note('Suggestion envoyée.');if($('#trait'))$('#trait').value=''}return;
     case 'event':if(await update(id,{text:val('news')}))$('#news').value='';return;
     case 'hint':case 'joker':if(await update(id,{text:val(id+'Text')}))note('Reçu par ton double.');return;
@@ -316,7 +336,16 @@ async function run(fn){
 document.onclick=e=>{const b=e.target.closest('button[data-act]');if(b)run(()=>act(b.dataset.act,b.dataset.arg,b))};
 document.onsubmit=e=>{e.preventDefault();run(()=>submit(e.target.id))};
 document.oninput=e=>{if(e.target.type==='range')$('#score').textContent=e.target.value+' / 10'};
-document.onchange=e=>{if(e.target.id==='preset')$('#scene').value=scenes[e.target.value]?.[1]||''};
+function configureScene(traitor){
+  const pool=traitor?cases:scenes;
+  $('#rules').hidden=!traitor;
+  $('#preset').innerHTML=options(pool.map(x=>x[0]))+'<option value="free">✎ Scénario libre</option>';
+  $('#scene').value=pool[0][1];
+}
+document.onchange=e=>{
+  if(e.target.id==='secret'&&($('#rules').hidden===(val('secret')==='traitor')))configureScene(val('secret')==='traitor');
+  if(e.target.id==='preset')$('#scene').value=(val('secret')==='traitor'?cases:scenes)[e.target.value]?.[1]||'';
+};
 async function refresh(){
   if(!busy&&!document.hidden)await update();
   setTimeout(refresh,mode==='player'?3200:2400);
