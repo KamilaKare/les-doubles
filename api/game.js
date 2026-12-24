@@ -8,7 +8,7 @@ const digest=s=>createHash('sha256').update(s).digest();
 const hash=s=>digest(s).toString('hex');
 const code=()=>Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join('');
 const mystery=require("../lib/mystery");
-const cap=Math.min(400,Math.max(1,parseInt(process.env.MAX_AI_TURNS)||400));
+const cap=Math.min(1000,Math.max(1,parseInt(process.env.MAX_AI_TURNS)||1000));
 const emoji=['😂','😭','❤️','🔥','👏','🤡'];
 class UserError extends Error{}
 function must(ok,msg='Vérifie les champs renseignés.'){if(!ok)throw new UserError(msg)}

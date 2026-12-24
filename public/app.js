@@ -202,7 +202,7 @@ function startPanel(s){
   return `<div class="stack"><section class="card stack">
     <div class="eyebrow">03 · Coopération · 3 doubles minimum</div><h2>🚀 Mission Noël</h2>
     <p>20 tours pour décoller ensemble. Un manuel partagé, une panne surprise et trois essais. Ouvre la TV avant le départ.</p>
-    <small>Jusqu’à ${Math.min(6,ready)*20} décisions IA par essai. Les postes tournent au-delà de six joueurs. Les téléphones donnent accès aux secours.</small>
+    <small>${ready} doubles prêts · Tous participent à chaque tour. Jusqu’à ${ready*20} décisions IA par essai hors interruptions. Les téléphones donnent accès aux secours.</small>
     <label>Temps de lecture par message<select id="pace"><option value="4">4 secondes · Dynamique</option><option selected value="5">5 secondes · Normal</option><option value="7">7 secondes · Tranquille</option><option value="9">9 secondes · Détente</option></select></label>
     ${btn('launch','Lancer le décollage','purple')}</section>
     <form class="card stack" id="start"><h2>Lancer une scène</h2>
@@ -218,7 +218,7 @@ function startPanel(s){
 function consoleView(s){
   const playing=['play','pause'].includes(s.phase);
   return `<div class="stack"><div class="line between"><h2>Ta console · ${room}</h2>${tag(phaseNames[s.phase])}</div>
-   <div class="line">${tag(format(s))}${tag(s.online+' en ligne')}${tag(s.demo?'Démo sans appels IA':s.live?Math.max(0,s.cap-s.spent)+' répliques IA restantes sur '+s.cap:'Sans clé IA · Répliques locales',!s.live)}
+   <div class="line">${tag(format(s))}${tag(s.online+' en ligne')}${tag(s.demo?'Démo sans appels IA':s.live?Math.max(0,s.cap-s.spent)+' décisions IA restantes sur '+s.cap:'Sans clé IA · Répliques locales',!s.live)}
    ${s.fallback&&s.live?tag(s.fallback+' réponses de secours',true):''}</div>
    <div class="line">${btn('screen','📺 Ouvrir la TV','purple')}${btn('copy','Copier le lien invité')}${btn('play','Jouer aussi')}</div>
    ${s.live&&s.spent>=s.cap?tag('Limite atteinte · Répliques locales',true):''}

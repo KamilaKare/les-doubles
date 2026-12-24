@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),crypto=require('node:crypto'),vm=require('node:vm'),fs=require('node:fs');
 const key=()=>crypto.randomBytes(24).toString('hex');
 process.env.LD_LOCAL='1';delete process.env.VERCEL;
-process.env.ADMIN_KEY=key();process.env.OPENAI_API_KEY='mock';process.env.MAX_AI_TURNS='400';
+process.env.ADMIN_KEY=key();process.env.OPENAI_API_KEY='mock';delete process.env.MAX_AI_TURNS;
 const api=require('../api/game');
 let time=Date.now(),fail=false,noShare=false,bad=false,contexts=[],pending=0,peak=0;
 Date.now=()=>time;
@@ -41,7 +41,7 @@ async function test(n){
    let current=await h('state');
    if(current.phase==='pause'){time+=12000;return h('tick')}
    const t=current.turn;
-   for(let j=0;j<15;j++){
+   for(let j=0;j<2*n+3;j++){
      time+=6000; current=await h('tick');
      if(current.phase==='break'||(current.turn>t&&!current.flight.finishing))return current;
    }
@@ -49,6 +49,9 @@ async function test(n){
  };
  assert(ui.consoleView(await h('state')).includes('Lancer le décollage'));
  let s=await h('start');round++;
+ assert.equal(s.cap,1000);
+ assert.equal(s.flight.team.length,n);
+ assert.equal(new Set(s.flight.team.map(x=>x.job)).size,n);
  assert.equal(s.flight.stage,0);assert(!JSON.stringify(s).includes('"table"'));
  await p(0,'tick',{},400);await p(0,'joker',{text:'x'},400);
  await p(0,'hint',{text:'privé'});assert(!JSON.stringify(await p(1,'state')).includes('privé'));
@@ -66,8 +69,8 @@ async function test(n){
  }
  time+=11000;
  await Promise.all([h('tick'),h('tick'),h('tick')]);
- s=await h('state');assert.equal(s.turn,1);assert.equal(s.spent,Math.min(n,6));
- assert.equal(s.chat.length,1);assert.equal(s.flight.remaining,Math.min(n,6)-1);
+ s=await h('state');assert.equal(s.turn,1);assert.equal(s.spent,n);
+ assert.equal(s.chat.length,1);assert.equal(s.flight.remaining,n-1);
  time+=4999;assert.equal((await h('tick')).chat.length,1);
  time++;await Promise.all([h('tick'),h('tick')]);
  assert.equal((await h('state')).chat.length,2);
@@ -85,12 +88,34 @@ async function test(n){
    if([2,3,6,9].includes(i))assert(s.flight.brief);
  }
  assert.equal(crew.size,n);
- assert.equal(s.chat.length,14*Math.min(n,6));assert.equal(s.flight.stage,4);assert.equal(s.phase,'break');
+ for(let i=0;i<14;i++){
+   const batch=s.chat.slice(i*n,(i+1)*n);
+   assert.equal(new Set(batch.map(m=>m.author)).size,n);
+   assert(batch.every(m=>m.text&&!m.text.includes('undefined')));
+ }
+ assert(s.flight.report.stats.every(x=>x.turns===14));
+ assert.equal(s.chat.length,14*n);assert.equal(s.flight.stage,4);assert.equal(s.phase,'break');
  assert(ui.flightTV(s).includes('Mission accomplie'));
- assert.equal(s.spent,14*Math.min(6,n));
+ assert.equal(s.spent,14*n);
  await h('retry',400);assert(!(await h('lobby')).flight);
+ if(n===8){
+   // Simuler le retour dans un salon déjà proche de sa limite.
+   const db=require('../lib/db');
+   const {g,v}=await db('read',{k:room,who:''});
+   g.spent=997;
+   assert(await db('save',{k:room,v,d:g}));
+   const old=contexts.length;
+   assert.equal((await h('start')).spent,997);round++;
+   time+=6000;
+   await Promise.all([h('tick'),h('tick')]);
+   for(let j=1;j<n;j++){time+=6000;s=await h('tick')}
+   assert.equal(s.spent,1000);assert.equal(contexts.length-old,3);
+   assert.equal(s.chat.length,8);assert.equal(s.fallback,5);
+   time+=6000;s=await h('tick');
+   assert.equal(s.spent,1000);assert.equal(contexts.length-old,3);
+ }
 }
-(async()=>{for(const n of [2,3,5,8,11])await test(n);assert.equal(peak,6);console.log('OK · décollage, rotation, concurrence, votes, incident, échec, victoire, reprise et vues simulées')})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{for(const n of [2,3,5,8,11,15])await test(n);assert.equal(peak,15);console.log('OK · décollage, équipage complet, concurrence, votes, incident, échec, victoire, reprise et vues simulées')})().catch(e=>{console.error(e);process.exitCode=1});
 
 // Reproduction du dernier tour : la coque cède alors qu’il reste du carburant.
 {

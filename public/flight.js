@@ -92,7 +92,7 @@ function radio(s){
 function flightPhone(s){
   const f=s.flight,p=s.own,role=f.team.find(a=>a.me);
   return `<div class="stack narrow">${instruments(s)}
-    ${f.over?awards(f):`<section class="card stack"><h3>${role?esc(role.job)+' · '+esc(role.key||'Transmission'):p.playing?'En relève':'Spectateur'}</h3>
+    ${f.over?awards(f):`<section class="card stack"><h3>${role?esc(role.job)+' · '+esc(role.key||'Transmission'):p.playing?'Équipage':'Spectateur'}</h3>
     ${p.playing&&!f.finishing&&s.phase==='play'?`
     ${s.live&&p.hints&&!p.hint?`<form id="hint" class="stack"><label>Oreillette · ${p.hints} restantes<input id="hintText" required maxlength="120" placeholder="Attends le signal de Cindy !"></label><button>Souffler à mon double</button></form>`:p.hint?'Consigne en attente':''}
     <small>Une utilisation collective par aide et par essai.</small>
@@ -104,14 +104,14 @@ function flightPhone(s){
 function flightHost(s){
   const f=s.flight;
   return `<div class="stack">
-    <div class="line">${btn('screen','📺 Ouvrir la TV','purple')}${btn('play','Jouer aussi')}${tag(s.demo?'Répétition':Math.max(0,s.cap-s.spent)+' tours IA restants')}${s.fallback?tag(s.fallback+' décisions locales',true):''}</div>
+    <div class="line">${btn('screen','📺 Ouvrir la TV','purple')}${btn('play','Jouer aussi')}${tag(s.demo?'Répétition':Math.max(0,s.cap-s.spent)+' décisions IA restantes sur '+s.cap)}${s.fallback?tag(s.fallback+' décisions locales',true):''}</div>
     <div class="split"><div class="stack">${instruments(s)}
     <div class="line">${f.over?`${f.stage<4&&f.attempt<3?btn('retry','Relancer · Essai '+(f.attempt+1),''):''}${btn('lobby','Rouvrir le salon')}`:
     btn(s.phase==='pause'?'resume':'pause',s.phase==='pause'?'Reprendre':'Pause')+(f.finishing?'':btn('end','Interrompre le vol','danger'))}</div>
     ${f.over?`<p>${esc(f.report.memory)}</p>${awards(f)}`:''}</div>
     <div class="card stack">${f.over?'<h3>Bilan des commandes</h3>'+f.report.stats.map(x=>`<div>${esc(x.name)} · ${x.good} réussies / ${x.errors} ratées · ${x.pages} pages</div>`).join(''):
-    '<h3>Équipage de quart</h3>'+f.team.map(x=>`<div>${esc(x.name)} IA · ${x.job} · ${x.key||'Liaison'}</div>`).join('')}
-    ${s.chat.slice(-6).reverse().map(m=>`<div><b>${esc(m.author)}</b> ${esc(m.text)} ${btn('hide','Masquer','alt tiny',m.n)}</div>`).join('')}</div></div></div>`;
+    '<h3>Équipage au complet</h3>'+f.team.map(x=>`<div>${esc(x.name)} IA · ${x.job} · ${x.key||'Liaison'}</div>`).join('')}
+    ${s.chat.slice(-f.team.length).reverse().map(m=>`<div><b>${esc(m.author)}</b> ${esc(m.text)} ${btn('hide','Masquer','alt tiny',m.n)}</div>`).join('')}</div></div></div>`;
 }
 
 async function replay(){

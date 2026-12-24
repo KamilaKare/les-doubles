@@ -62,7 +62,7 @@ async function run(){
  await person(1,'vote',ballot);await person(1,'vote',ballot,400);
  const end=await admin('results',{round:2});assert.equal(end.key.length,9);
  assert(end.rank[0].points<=800);
- assert.equal(view.cap,400);
+ assert.equal(view.cap,1000);
  const scene={...spec,traitor:true,auto:true,round:2};
  const investigation=await admin('start',scene);
  assert.equal(investigation.max,36);
