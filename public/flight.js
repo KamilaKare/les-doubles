@@ -51,10 +51,10 @@ function instruments(s){
   const gauges=[['Coque',f.hull],['Carburant',f.fuel],['Énergie',f.energy],['Stabilité',f.balance],['Moteur',f.heat],['Tours restants',20-s.turn]];
   return `<div class="instruments">
     <div class="line between"><b class="eyebrow">Mission 03 · Essai ${f.attempt}/3</b>${tag(s.phase==='pause'?'Pause':f.over?'Fin de vol':f.busy?'Transmission…':'Tour '+s.turn+'/20',f.alarm)}</div>
-    <h2 class="${f.alarm||f.over&&f.stage!==4?'red':''}">${esc(f.goal)}</h2>
+    <h2 class="${f.alarm||f.over&&f.stage!==4?'red':''}">${f.progress?f.progress+' · ':''}${esc(f.goal)}</h2>
     <div class="stages">${['Allumage','Libération','Montée','Évasion'].map((t,i)=>`<span class="${f.stage>i?'done':f.stage===i?'now':''}">${t}</span>`).join('')}</div>
     <div class="meters">${gauges.map(([t,v],i)=>`<div><div>${t} <b>${Math.max(0,v)}${i===4?' °C':i===5?'':' %'}</b></div><i><em style="width:${Math.max(0,Math.min(100,i===5?v*5:v))}%;background:${(i===4?v>80:i===5?v<5:v<30)?'#ff826d':i===5?'#ffcd79':'#88efd7'}"></em></i></div>`).join('')}</div>
-    <div class="board">${f.over?'Boîte noire':f.board.map(esc).join('　·　')}</div>
+    <div class="board">${f.over?'Boîte noire':(f.brief?'Base · ':'')+f.board.map(esc).join('　·　')+(f.brief?'<br>'+esc(f.brief):'')}</div>
     <div class="history">${f.log.slice(-3).reverse().map(t=>`<div>${esc(t)}</div>`).join('')}</div>
   </div>`;
 }

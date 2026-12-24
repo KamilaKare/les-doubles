@@ -14,7 +14,7 @@ global.fetch=async(url,opt)=>{
   peak=Math.max(peak,++pending);
   await new Promise(resolve=>setTimeout(resolve,4));pending--;
   const board=Object.fromEntries(x.tableau.map(t=>t.split(' ')));
-  const ordre=bad?1:x.commande&&!x.tableau.join('').includes('？')?+board[x.commande]:0;
+  const ordre=bad?1:x.manoeuvre?+board[x.manoeuvre.source]+x.manoeuvre.variation:x.commande&&!x.tableau.join('').includes('？')?+board[x.commande]:0;
   return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({ordre,partager:!noShare,radio:'J’attends le signal !'})}}]})};
 };
 async function call(body,status=200){
@@ -76,16 +76,18 @@ async function test(n){
  ui.radio(s);assert(el['#transmissions'].innerHTML.includes('Pilote'));
  await h('pause');assert.equal((await next()).turn,1);await h('resume');
  const crew=new Set();
- for(let i=2;i<=10;i++){
+ for(let i=2;i<=14;i++){
    fail=i===4;s=await next();
    if(fail)assert(s.chat.at(-1)&&s.fallback);
    s.flight.team.forEach(x=>crew.add(x.name));
-   if(i===6)assert(s.flight.alarm);
+   assert.equal(s.flight.stage,i<4?0:i<7?1:i<10?2:i<14?3:4);
+   if(i===10)assert(s.flight.alarm);
+   if([2,3,6,9].includes(i))assert(s.flight.brief);
  }
  assert.equal(crew.size,n);
- assert.equal(s.chat.length,10*Math.min(n,6));assert.equal(s.flight.stage,4);assert.equal(s.phase,'break');
+ assert.equal(s.chat.length,14*Math.min(n,6));assert.equal(s.flight.stage,4);assert.equal(s.phase,'break');
  assert(ui.flightTV(s).includes('Mission accomplie'));
- assert.equal(s.spent,10*Math.min(6,n));
+ assert.equal(s.spent,14*Math.min(6,n));
  await h('retry',400);assert(!(await h('lobby')).flight);
 }
 (async()=>{for(const n of [2,3,5,8,11])await test(n);assert.equal(peak,6);console.log('OK · décollage, rotation, concurrence, votes, incident, échec, victoire, reprise et vues simulées')})().catch(e=>{console.error(e);process.exitCode=1});
@@ -101,4 +103,38 @@ async function test(n){
  assert.match(g.flight.goal,/coque détruite/);
  assert.equal(g.flight.fuel,58);assert.equal(g.flight.energy,52);
  assert.match(g.flight.correction,/Roulis : 2 au lieu de 5/);
+}
+
+// Les nouvelles manœuvres ne se débloquent jamais à l'horloge.
+{
+ const sim=require('../lib/flight');
+ for(let i=0;i<100;i++){
+   const crew=['a','b','c'];
+   const g={people:{a:{},b:{},c:{}}};
+   sim.launch(g,crew);
+   const send=orders=>sim.resolve(g,sim.duty(g).map(x=>({...x,share:true,order:orders[x.key]||0,ms:1})),()=>{});
+   send({});
+   const {Vanne:v,Batterie:b}=g.flight.send;
+   send({Vanne:v,Batterie:b});
+   send({Vanne:v,Batterie:b});
+   assert.equal(g.flight.step,1);
+   assert.equal(g.flight.stage,0);
+   assert.match(g.flight.correction,/au lieu de/);
+   send({Vanne:v+1,Batterie:b-1});
+   assert.equal(g.flight.step,2);
+   send({Vanne:b-1,Batterie:v+1});
+   assert.equal(g.flight.stage,1);
+   send({});
+   const {Verrou:l,Pince:p}=g.flight.send;
+   send({Verrou:l,Pince:p});
+   send({Verrou:p+1,Pince:l+1});
+   assert.equal(g.flight.stage,2);
+   send({});
+   const base={...g.flight.send};
+   send(base);
+   const delta=g.flight.brief.includes('ouest')?1:-1;
+   send({...base,Cap:base.Cap+delta,Roulis:base.Roulis-delta});
+   assert.equal(g.flight.stage,3);
+   assert(g.flight.alarm);
+ }
 }

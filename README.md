@@ -73,7 +73,7 @@ Le compteur de la console indique les réservations IA restantes pour tout le sa
 
 ## Manche 3 · Mission Noël
 
-Aperçu de 41 secondes sans compte ni IA sur [la page de démonstration](https://les-doubles.vercel.app/?vol=demo). Le fichier public replay.json provient d’un vol fictif local, reproductible avec `node tests/replay.js` (les réglages changent).
+Aperçu d’environ 57 secondes sans compte ni IA sur [la page de démonstration](https://les-doubles.vercel.app/?vol=demo). Le fichier public replay.json provient d’un vol fictif local, reproductible avec `node tests/replay.js` (les réglages changent).
 
 1. Ouvre la console, reprends ton salon ou crée-le. Attends trois portraits prêts minimum. Pour tester hors IA, utilise Répétition avec huit figurants.
 2. Sur le PC, clique sur **Ouvrir la TV**, projette cet onglet en plein écran. Garde la TV visible et contrôle le salon depuis ton téléphone avec le code et la clé. Sans console ni TV visible, la simulation attend.
@@ -83,3 +83,7 @@ Aperçu de 41 secondes sans compte ni IA sur [la page de démonstration](https:/
 6. La pause abandonne les ordres en vol. Le budget partagé de 400 réservations par salon reste décompté, y compris les tentatives abandonnées. Un essai complet coûte au plus 120 réservations hors interruptions. Chaque réservation peut entraîner une génération et une modération. La console signale les décisions locales en cas d’erreur, de répétition ou de budget épuisé. Le pilote de secours suit le tableau partagé. Les récompenses utilisent les commandes correctes, les partages, les erreurs et la durée maximale de réponse (premier ex æquo affiché).
 
 **Rythme radio** — Choisis 4, 5, 7 ou 9 secondes avant le décollage. Les agents décident ensemble, puis chaque message passe seul à l’antenne. L’intervalle est un minimum, auquel peut s’ajouter le rafraîchissement du navigateur. Les essais suivants conservent le réglage. La pause suspend aussi la diffusion. L’aperçu public reste accéléré avec une intervention par tour. En cas d’erreur, vérifie le journal pour comparer l’ordre envoyé à la valeur confirmée.
+
+### Manœuvres du décollage
+
+La TV indique le numéro de la manœuvre en cours. Les agents réunissent les pages, amorcent les circuits, équilibrent la pression et croisent les réglages pour allumer les moteurs. Les attaches nécessitent ensuite un déverrouillage puis une commande croisée. En montée, la direction du vent détermine comment corriger le cap et le roulis sans toucher à la poussée. Une erreur laisse la manœuvre en cours et les dernières valeurs validées restent affichées. Le minimum est de 14 tours sur 20, panne et évasion comprises. À six doubles et cinq secondes par message, compte au moins sept minutes pour le vol parfait, plus le temps de calcul et de rafraîchissement.
