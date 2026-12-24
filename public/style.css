@@ -159,3 +159,48 @@ aside{min-width:0}
 @media(max-width:850px){.station,#transmissions{grid-template-columns:1fr}.prizes,.stages{grid-template-columns:1fr 1fr}.meters{font-size:14px}.instruments{gap:10px}.port{min-height:360px}}
 @media(prefers-reduced-motion:reduce){.port *{animation:none!important;transition:none!important}}
 #transmissions{grid-template-columns:1fr;min-height:2.6em}
+
+/* Invitation du réveillon */
+body:has(.noel){background:radial-gradient(ellipse at 30% 0,#15483c,transparent 65%),#062b27}
+body:has(.noel) header{min-height:64px;padding:12px 4%;gap:10px}
+body:has(.noel) header small,body:has(.noel) .brand span{color:#ffda8c}
+body:has(.noel) nav a{font-size:14px;color:#ffefcf;font-weight:700;text-decoration:none}
+body:has(.noel) .joinNow{display:inline-block;background:#ffda8c;color:#153a31;text-decoration:none;padding:12px 25px;border-radius:30px;font-weight:800}
+body:has(.noel) nav a.joinNow{color:#153a31;padding:9px 16px}
+.noel{display:grid;grid-template-columns:42% 1fr;border-radius:28px;overflow:hidden;border:1px solid #ffdfa350;box-shadow:0 24px 64px #00151255}
+.carte{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:38px 6%;background:radial-gradient(circle,#ffe09965 1px,transparent 1.6px) 2px 6px/91px 113px,radial-gradient(circle,#ffffff40 1px,transparent 1.3px) 25px 26px/137px 169px,linear-gradient(145deg,#124c3f,#06332f)}
+.dateNoel,.heure{font-weight:750;color:#ffda8c}
+.dateNoel{text-transform:uppercase;letter-spacing:.13em;font-size:clamp(11px,1vw,15px)}
+.heure{font-size:21px}
+.carte h1,.programme h2{font-family:Georgia,serif;font-weight:normal;letter-spacing:-.05em}
+.carte h1{font-size:clamp(60px,6.65vw,92px);color:#fff7e6;line-height:.96;margin:26px 0}
+.carte h1 i{color:#ffda8c}
+.carte p{color:#fff7e6;font-size:18px;max-width:340px}
+.carte svg{display:block;width:100%;max-width:400px;margin:6px auto 16px}
+.programme{background:#fff8e9;color:#123e34;padding:clamp(25px,3vw,48px)}
+.programme h2{font-size:clamp(34px,3.8vw,52px);color:#942f35;margin-bottom:22px}
+.programme ol{margin:0;padding:0;list-style:none;display:grid;gap:17px}
+.programme li{display:flex;align-items:baseline;gap:14px}
+.programme li>span{font-size:21px;line-height:1;width:26px;flex-shrink:0}
+.programme h3{margin:0;font-size:19px;letter-spacing:-.025em;line-height:1.28}
+.programme p,.programme aside{color:#374d43;font-size:16px;line-height:1.45;margin:4px 0 0}
+.manches{border-left:2px solid #cf9e4b;padding-left:14px;margin-top:12px}
+.manches p+p{margin-top:8px}
+.programme b{color:#952e32}
+.programme aside{border-top:1px solid #dbcbaa;margin-top:19px;padding-top:15px}
+body:has(.noel) .programme .joinNow{display:none}
+@media(max-width:850px){
+.noel{grid-template-columns:100%;border-radius:20px}
+.carte{padding:30px 16px 24px}
+.carte h1{font-size:clamp(51px,13vw,74px);margin:18px 0}
+.carte p{font-size:16px}
+.carte svg{max-width:260px;margin:0 auto 8px}
+.programme{padding:24px 17px}
+.programme li{gap:9px}
+.programme li>span{width:22px;font-size:18px}
+.programme p,.programme aside{font-size:15px}
+body:has(.noel) .programme .joinNow{display:block;text-align:center;background:#144738;color:white;margin-top:20px}
+body:has(.noel) header .brand{font-size:18px}
+body:has(.noel) nav{gap:8px}
+body:has(.noel) nav a{font-size:13px}
+}

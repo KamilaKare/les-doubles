@@ -367,6 +367,7 @@ async function tick(){
   setTimeout(tick,mode==='tv'?1100:2200);
 }
 if(!room&&q.get('vol')==='demo')replay();
+else if(!room&&!q.has('admin')&&!q.has('jouer'))invitation();
 else if(!room)home(q.has('admin'));
 else if(!/^[A-Z2-9]{6}$/.test(room)||!['player','host','tv'].includes(mode)){home();note('Vérifie ton code.')}
 else if(mode!=='player'&&!host){home(true);$('#resume').value=room}
@@ -386,3 +387,48 @@ else{
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)update()});
 }
 
+
+function invitation(){
+  nav.innerHTML='<a href="/?admin=1">Organiser</a><a class="joinNow" href="/?jouer=1">Jouer →</a>';
+  root.innerHTML=`<article class="noel">
+  <section class="carte">
+    <div class="dateNoel">Jeudi 24 décembre 2026</div>
+    <h1>Réveillon<br><i>de Noël</i></h1>
+    <p>Vous êtes chaleureusement invités à célébrer le réveillon de Noël avec nous ! 🎅🏽🎁</p>
+    <div class="heure">✦ &nbsp; Dès <time datetime="2026-12-24T19:30:00+01:00">19h30</time> &nbsp; ✦</div>
+    <svg viewBox="0 0 440 250" aria-hidden="true">
+      <defs>
+        <path id="etoile" d="M0-12 Q1-1 9 0 Q1 1 0 12 Q-1 1-9 0 Q-1-1 0-12" fill="#ffda86"/>
+        <g id="paquet"><rect x="-32" y="-43" width="64" height="43" rx="3"/><rect x="-35" y="-48" width="70" height="10" rx="2"/><path d="M0 0V-48C-30-74-28-42 0-48C26-76 29-44 0-48" stroke="#ffe0a0" stroke-width="5" fill="none"/></g>
+      </defs>
+      <ellipse cx="220" cy="228" rx="185" ry="12" fill="#002c29"/>
+      <use href="#etoile" x="81" y="106"/><use href="#etoile" x="359" y="66"/><use href="#etoile" x="302" y="124"/><use href="#etoile" x="158" y="55"/>
+      <path d="M220 42Q200 87 166 100L191 102Q169 133 139 145L170 149Q151 179 110 196Q217 223 330 196Q293 179 270 149L301 145Q268 131 249 102L274 100Q240 84 220 42" fill="#318367"/>
+      <path d="M220 42L220 209Q270 209 330 196Q293 179 270 149L301 145Q268 131 249 102L274 100Q240 84 220 42" fill="#20664f"/>
+      <path d="M191 102Q234 110 264 90M161 131Q217 171 285 136M146 175Q220 205 293 174" fill="none" stroke="#ffda86" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>
+      <path d="M220 5L226 25L247 24L230 37L237 57L220 45L203 57L210 37L193 24L214 25Z" fill="#ffcf70"/>
+      <g fill="#fa6657"><circle cx="211" cy="81" r="7"/><circle cx="243" cy="126" r="9"/><circle cx="189" cy="162" r="8"/><circle cx="278" cy="188" r="8"/></g>
+      <g fill="#ffda86"><circle cx="199" cy="121" r="6"/><circle cx="236" cy="167" r="6"/><circle cx="144" cy="84" r="3"/><circle cx="315" cy="83" r="3"/></g>
+      <use href="#paquet" transform="translate(134 227) scale(1.16)" fill="#d74b43"/><use href="#paquet" transform="translate(188 233) scale(.68)" fill="#cb8538"/>
+      <use href="#paquet" transform="translate(305 230) scale(.95)" fill="#bb3a3b"/><use href="#paquet" transform="translate(352 232) scale(.61)" fill="#528d73"/>
+    </svg>
+    <a class="joinNow" href="/?jouer=1">Rejoindre les jeux →</a>
+  </section>
+  <section class="programme">
+    <h2>Au programme</h2>
+    <ol>
+      <li><span>🥂</span><div><h3>Accueil &amp; apéritif</h3><p>On trinque ensemble dès 19h30.</p></div></li>
+      <li><span>🍽️</span><div><h3>Dîner de Noël</h3></div></li>
+      <li><span>🎲</span><div><h3>Christmas Games</h3><p>Musique, danse, karaoké et bonne humeur ! Puis créez votre double IA sur votre téléphone pour trois manches sur grand écran.</p>
+        <div class="manches">
+         <p>🎭 <b>Qui suis-je ?</b> Reconnaissez vos amis derrière les répliques de leurs doubles masqués.</p>
+         <p>🕵🏾 <b>Le traître de Noël</b> Écoutez les alibis et votez pour démasquer le coupable. Même votre double peut vous mentir !</p>
+         <p>🚀 <b>Mission Noël</b> Aidez vos doubles à faire décoller la fusée et à rejoindre l’orbite en 20 tours.</p>
+        </div></div></li>
+      <li><span>🎁</span><div><h3>Secret Santa &amp; échange de cadeaux</h3><p>Un cadeau pour la personne que vous avez tirée au sort. Budget maximum de 20 €.</p></div></li>
+      <li><span>📸</span><div><h3>Photos souvenirs</h3><p>Petits mots et vœux pour la nouvelle année.</p></div></li>
+    </ol>
+    <aside><b>Dress code</b> · Une petite touche de rouge, de blanc, de vert ou de doré pour être dans l’esprit de Noël. ❤️💚✨</aside>
+    <a class="joinNow" href="/?jouer=1">Rejoindre les jeux →</a>
+  </section></article>`;
+}
