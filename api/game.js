@@ -1,5 +1,6 @@
 'use strict';
 const {randomInt,randomBytes,createHash,timingSafeEqual}=require('node:crypto');
+const flight=require('../lib/flight');
 const db=require('../lib/db');
 const {generate,choose,portrait,label,samples,alias}=require('../lib/actors');
 const token=()=>randomBytes(24).toString('hex');
@@ -40,6 +41,11 @@ function begin(g,b){
   must(['lobby','break','results'].includes(g.phase),'Une scène est déjà en cours.');
   g.active=Object.keys(g.people).filter(x=>g.people[x].ready);
   must(g.active.length>=2,'Il faut au moins deux doubles prêts.');
+  if(b.flight===true){
+    must(g.active.length>=3,'Il faut trois doubles prêts pour décoller.');
+    flight.launch(g,shuffled(g.active));return;
+  }
+  g.flight=null;
   if(b.traitor)must(g.active.length>=3,'Il faut trois doubles prêts pour enquêter.');
   g.caseFile=b.traitor===true?mystery.draw(g.active):null;
   g.secret=!g.caseFile&&b.secret===true;
@@ -63,9 +69,10 @@ function summary(g,me,admin,online){
     hint:!!p.hint,hints:p.hints,used:p.used,ready:p.ready,voted:!!g.ballots[me],playing:ids.includes(me)}:null;
   const out={phase:g.phase,round:g.round,secret:g.secret,open:g.open,demo:g.demo,scene:g.scene,chat,roster,own,
     turn:g.turn,max:g.max,speed:g.speed,online:roster.filter(x=>x.online).length,aliases:g.secret?g.mask.map((_,i)=>alias(i)):[],
-    thinking:g.phase==='play'&&g.lock?label(g,g.lock.id):null,votes:Object.keys(g.ballots).length,
+    thinking:g.phase==='play'&&g.lock&&!g.flight?label(g,g.lock.id):null,votes:Object.keys(g.ballots).length,
     live:live(g),fallback:g.chat.filter(m=>m.fallback).length,expires:g.created+86400000};
   if(admin)Object.assign(out,{spent:g.spent,cap});
+  if(g.flight)out.flight=flight.snapshot(g,me);
   if(g.caseFile){
     out.traitor=true;
     out.clue=mystery.evidence(g);
@@ -91,7 +98,7 @@ function change(g,b,id,host){
     must(!list.some(x=>x.name.localeCompare(name,'fr',{sensitivity:'base'})===0),'Prénom pris. Ajoute une initiale.');
     g.people[id]=player(name,num(b.icon,11));return;
   }
-  const personal=['profile','ready','edit','offer','accept','decline','react','vote','hint','joker'];
+  const personal=['profile','ready','edit','offer','accept','decline','react','vote','hint','joker','repair','sos','boost'];
   if(personal.includes(b.op))must(p,'Rejoins la partie sur ton téléphone.');
   else must(host,'Accès organisateur requis.');
   if(['profile','ready','edit','offer','accept','decline','remove','reset','toggle'].includes(b.op))must(lobby,'Le salon est fermé.');
@@ -108,7 +115,10 @@ function change(g,b,id,host){
       if(b.op==='accept'){must(p.accepted.length<5,'Cinq suggestions maximum.');p.accepted.push(o.text)}
       p.offers=p.offers.filter(x=>x!==o);break;
     }
+    case 'repair':case 'sos':case 'boost':
+      must(g.flight&&g.phase==='play'&&g.active.includes(id)&&flight.help(g,id,b.op),'Aide déjà utilisée ou inutile pour le moment.');break;
     case 'hint':case 'joker':
+      must(!g.flight||b.op==='hint','Joker indisponible en vol.');
       must(g.phase==='play'&&g.active.includes(id)&&!g.secret&&!g.caseFile,'Disponible en découverte uniquement.');
       must(!p.hint&&!p.joker,'Ton intervention est en attente.');
       if(b.op==='hint'){must(p.hints>0&&live(g),'Oreillette indisponible.');p.hint=clean(b.text,120);p.hints--}
@@ -132,11 +142,15 @@ function change(g,b,id,host){
       must(target);const x=Object.keys(g.people).find(k=>g.people[k]===target);
       if(b.op==='remove')delete g.people[x];else g.people[x]=player(target.name,target.icon);break;
     }
+    case 'retry':
+      must(g.phase==='break'&&g.flight&&g.flight.attempt<3&&g.flight.stage<4);
+      flight.launch(g,g.active,g.flight);break;
     case 'start':begin(g,b);break;
     case 'pause':must(g.phase==='play');g.phase='pause';g.lock=null;break;
     case 'resume':must(g.phase==='pause');g.phase='play';g.next=Date.now();break;
-    case 'end':must(['play','pause'].includes(g.phase));end(g);break;
+    case 'end':must(['play','pause'].includes(g.phase));if(g.flight)flight.finish(g,'Vol interrompu');else end(g);break;
     case 'event':{
+      must(!g.flight);
       must(['play','pause'].includes(g.phase)&&g.events.length<6,'Six événements maximum.');
       const text=clean(b.text,200);g.events.push(text);message(g,text);g.lock=null;break;
     }
@@ -144,7 +158,7 @@ function change(g,b,id,host){
       const m=g.chat.find(x=>x.n===b.n);must(m);m.text='Message masqué.';m.reacts={};break;
     }
     case 'results':must(g.phase==='vote');g.phase='results';break;
-    case 'lobby':must(['break','results'].includes(g.phase));g.phase='lobby';g.caseFile=null;g.open=true;g.chat=[];g.secret=false;g.mask=[];g.active=[];g.scene='';g.ballots={};break;
+    case 'lobby':must(['break','results'].includes(g.phase));g.phase='lobby';g.caseFile=null;g.flight=null;g.open=true;g.chat=[];g.secret=false;g.mask=[];g.active=[];g.scene='';g.ballots={};break;
     default:must(false);
   }
 }
@@ -183,7 +197,24 @@ async function handle(b,ip){
     if(op==='tick'){
       must(host);
       if(g.phase!=='play')return view();
-      if(ticket){
+      if(g.flight){
+        if(ticket){
+          if(g.lock?.ticket!==ticket)return view();
+          flight.resolve(g,reply,message);
+          g.lock=null;g.next=Date.now()+8000;
+        }else{
+          if(g.next>Date.now()||g.lock?.until>Date.now())return view();
+          const team=flight.duty(g);
+          const slots=live(g)?Math.max(0,Math.min(team.length,cap-g.spent)):0;
+          const t=token();
+          g.lock={ticket:t,until:Date.now()+35000};
+          g.spent+=slots;
+          if(!await db('save',{k,v,d:g}))continue;
+          ticket=t;
+          reply=await Promise.all(team.map((x,j)=>flight.decide(g,x,j<slots)));
+          continue;
+        }
+      }else if(ticket){
         if(g.lock?.ticket!==ticket)return view();
         const q=g.people[g.lock.id];
         if(q.hint===g.lock.hint)q.hint='';

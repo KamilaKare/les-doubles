@@ -1,0 +1,78 @@
+'use strict';
+const assert=require('node:assert/strict'),crypto=require('node:crypto'),vm=require('node:vm'),fs=require('node:fs');
+const key=()=>crypto.randomBytes(24).toString('hex');
+process.env.LD_LOCAL='1';delete process.env.VERCEL;
+process.env.ADMIN_KEY=key();process.env.OPENAI_API_KEY='mock';process.env.MAX_AI_TURNS='400';
+const api=require('../api/game');
+let time=Date.now(),fail=false,noShare=false,bad=false,contexts=[],pending=0,peak=0;
+Date.now=()=>time;
+global.fetch=async(url,opt)=>{
+  if(url.endsWith('moderations'))return {ok:true,json:async()=>({results:[{flagged:false}]})};
+  if(fail)throw Error();
+  const x=JSON.parse(JSON.parse(opt.body).messages[1].content);contexts.push(x);
+  assert(!x.page||x.page[0]!==x.commande);
+  peak=Math.max(peak,++pending);
+  await new Promise(resolve=>setTimeout(resolve,4));pending--;
+  const board=Object.fromEntries(x.tableau.map(t=>t.split(' ')));
+  const ordre=bad?1:x.commande&&!x.tableau.join('').includes('？')?+board[x.commande]:0;
+  return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({ordre,partager:!noShare,radio:'J’attends le signal !'})}}]})};
+};
+async function call(body,status=200){
+  let r;const res={statusCode:200,setHeader(){},end(s){r=JSON.parse(s)}};
+  await api({method:'POST',headers:{'content-type':'application/json'},body},res);
+  assert.equal(res.statusCode,status,JSON.stringify(r.error));return r;
+}
+const el={};
+const ui=vm.createContext({document:{querySelector:s=>el[s]??={},getElementById:s=>el['#'+s]},URLSearchParams,localStorage:{getItem:()=>''},location:{search:''}});
+for(const file of ['flight','app'])vm.runInContext(fs.readFileSync('public/'+file+'.js','utf8'),ui);
+async function test(n){
+ const {room,host}=await call({op:'create',password:process.env.ADMIN_KEY});
+ let round=0;
+ const ids=Array.from({length:n},key);
+ const h=(op,status=200)=>call({op,round,room,host,flight:true},status);
+ const p=(i,op,extra={},status=200)=>call({op,round,room,player:ids[i],...extra},status);
+ for(let i=0;i<n;i++){
+   await p(i,'join',{name:'Pilote '+i,icon:i%12});
+   await p(i,'profile',{a:{role:0,fault:0,tactic:1,bad:2,cash:0,style:0,phrase:'Salut',topic:'sport',story:'',avoid:''}});
+   await p(i,'ready');
+ }
+ if(n===2){await h('start',400);return}
+ const next=()=>{time+=12000;return h('tick')};
+ assert(ui.consoleView(await h('state')).includes('Lancer le décollage'));
+ let s=await h('start');round++;
+ assert.equal(s.flight.stage,0);assert(!JSON.stringify(s).includes('"table"'));
+ await p(0,'tick',{},400);await p(0,'joker',{text:'x'},400);
+ await p(0,'hint',{text:'privé'});assert(!JSON.stringify(await p(1,'state')).includes('privé'));
+ if(n===3){
+   await p(0,'sos');await p(1,'sos',{},400);
+   await p(1,'boost');await p(1,'boost',{},400);assert((await p(2,'boost')).flight.boost);
+   noShare=true;
+   for(let i=0;i<20;i++)s=await next();
+   assert.equal(s.phase,'break');assert.equal(s.flight.stage,0);noShare=false;
+   s=await h('retry');round++;assert.equal(s.flight.attempt,2);
+   bad=true;await next();bad=false;assert(contexts.at(-1).memoire);
+   await p(0,'repair');await p(1,'repair',{},400);
+   await h('end');s=await h('retry');round++;assert.equal(s.flight.attempt,3);
+   await h('end');await h('retry',400);await h('lobby');return;
+ }
+ time+=11000;
+ await Promise.all([h('tick'),h('tick'),h('tick')]);
+ s=await h('state');assert.equal(s.turn,1);assert.equal(s.spent,Math.min(n,6));
+ assert(ui.flightTV(s).includes('LD–03'));assert(ui.flightHost(s).includes('Équipage'));
+ assert(ui.flightPhone(await p(1,'state')).includes('Oreillette'));
+ ui.radio(s);assert(el['#transmissions'].innerHTML.includes('Pilote'));
+ await h('pause');assert.equal((await next()).turn,1);await h('resume');
+ const crew=new Set();
+ for(let i=2;i<=10;i++){
+   fail=i===4;s=await next();
+   if(fail)assert(s.fallback);
+   s.flight.team.forEach(x=>crew.add(x.name));
+   if(i===6)assert(s.flight.alarm);
+ }
+ assert.equal(crew.size,n);
+ assert.equal(s.flight.stage,4);assert.equal(s.phase,'break');
+ assert(ui.flightTV(s).includes('Mission accomplie'));
+ assert.equal(s.spent,10*Math.min(6,n));
+ await h('retry',400);assert(!(await h('lobby')).flight);
+}
+(async()=>{for(const n of [2,3,5,8,11])await test(n);assert.equal(peak,6);console.log('OK · décollage, rotation, concurrence, votes, incident, échec, victoire, reprise et vues simulées')})().catch(e=>{console.error(e);process.exitCode=1});

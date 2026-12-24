@@ -75,7 +75,7 @@ function home(admin=false){
   nav.innerHTML=btn(admin?'home':'admin',admin?'Jouer':'Organiser','alt tiny');
   root.innerHTML=`<div class="home"><section class="hero">${art}<h1 class="title">Les <i>Doubles.</i></h1>
    <p>Crée ton double IA. Regarde-le improviser avec tes amis. Sauras-tu les reconnaître ?</p></section>
-   <section class="card stack"><div class="eyebrow">01 · Qui suis-je ? &nbsp; / &nbsp; 02 · Le traître de Noël</div>
+   <section class="card stack"><div class="eyebrow">01 · Qui suis-je ? &nbsp; / &nbsp; 02 · Le traître de Noël · 03 · Décollage</div>
    ${admin?`<h2>Aux commandes</h2><form id="create" class="stack">
    <label>Clé de l’organisateur<input id="password" type="password" autocomplete="off" required></label>
    <button>Créer le salon</button>${btn('demo','Répétition · 8 doubles fictifs','purple')}
@@ -199,7 +199,12 @@ const cases=[
 ];
 function startPanel(s){
   const ready=s.roster.filter(p=>p.ready).length;
-  return `<form class="card stack" id="start"><h2>Lancer une scène</h2>
+  return `<div class="stack"><section class="card stack">
+    <div class="eyebrow">03 · Coopération · 3 doubles minimum</div><h2>🚀 Mission Noël</h2>
+    <p>20 tours pour décoller ensemble. Un manuel partagé, une panne surprise et trois essais. Ouvre la TV avant le départ.</p>
+    <small>Jusqu’à ${Math.min(6,ready)*20} décisions IA par essai. Les postes tournent au-delà de six joueurs. Les téléphones donnent accès aux secours.</small>
+    ${btn('launch','Lancer le décollage','purple')}</section>
+    <form class="card stack" id="start"><h2>Lancer une scène</h2>
     <label>Mode<select id="secret"><option value="no">1 · Découverte · Prénoms visibles</option><option value="yes" ${s.phase==='break'?'selected':''}>1 · Incognito · Deviner les doubles</option><option value="traitor">2 · 🕵🏾 Le traître de Noël</option></select></label>
     <small id="rules" hidden>3 doubles prêts minimum. Un coupable secret, un indice à mi-parcours et un vote par personne. En cas d’égalité en tête, le traître gagne.</small>
     <label>Scénario<select id="preset">${options(scenes.map(x=>x[0]))}<option value="free">✎ Scénario libre</option></select></label>
@@ -207,7 +212,7 @@ function startPanel(s){
     <div class="split"><label>Répliques<input type="number" id="max" min="4" max="60" placeholder="Auto · ${ready*4}" value="${s.demo?12:''}"></label>
     <label>Pause entre deux (s)<input type="number" id="speed" min="2" max="15" value="${s.demo?3:7}"></label></div>
     <small>Champ vide = 4 répliques par double prêt en moyenne. Sinon, saisis un total de 4 à 60. Un tour minimum par double. Laisse la télévision ou la console ouverte.</small>
-    <button>▶ Lancer la scène</button></form>`;
+    <button>▶ Lancer la scène</button></form></div>`;
 }
 function consoleView(s){
   const playing=['play','pause'].includes(s.phase);
@@ -251,11 +256,18 @@ function paint(){
   const changed=lastN!==s.chat?.at(-1)?.n,count=s.roster?.length;
   if(lastCount!==-1&&(count>lastCount||changed&&s.chat?.length))ding();
   lastCount=count;lastN=s.chat?.at(-1)?.n;
-  root.className=mode==='tv'?'tele':'';
+  const sky=s.flight&&same&&mode==='tv'?$('.port'):null;
+  root.className=mode==='tv'?(s.flight?'tele mission':'tele'):'';
   nav.innerHTML=mode==='tv'?btn('sound',sound?'🔊 Son':'🔇 Son','alt tiny')+btn('full','⛶ Plein écran','alt tiny'):tag(room);
   const oldScroll=$('.feedwrap')?.scrollTop;
   root.innerHTML=s.join?(s.open?join():'<h2 class="center">Les entrées sont fermées.</h2>'):
+     s.flight?(mode==='tv'?flightTV(s):mode==='host'?flightHost(s):flightPhone(s)):
      mode==='tv'?screen(s):mode==='host'?consoleView(s):phone(s);
+  if(sky){
+    $('.port').replaceWith(sky);
+    sky.dataset.level=s.flight.stage;sky.dataset.state=flightState(s.flight);
+  }
+  if(s.flight&&mode==='tv')radio(s);
   if(keep.secret==='traitor'&&$('#preset'))configureScene(true);
   for(const [id,v] of Object.entries(keep)){
     const e=document.getElementById(id);
@@ -287,6 +299,8 @@ async function nextAnswer(v){
 }
 async function act(a,arg,button){
   switch(a){
+    case 'launch':if(confirm('Lancer la mission avec tous les doubles prêts ?'))return update('start',{flight:true});return;
+    case 'repair':case 'sos':if(confirm('Utiliser cette aide pour tout l’équipage ?'))return update(a);return;
     case 'admin':return home(true);
     case 'home':return home();
     case 'demo':return auth('create',true);
@@ -306,7 +320,7 @@ async function act(a,arg,button){
     case 'react':{const [n,i]=arg.split('|');return update(a,{n,emoji:reactions[i]})}
     case 'hide':return update(a,{n:arg});
     case 'reset':case 'remove':if(confirm('Confirmer cette action sur le double ?'))await update(a,{ref:arg});return;
-    case 'end':case 'results':if(confirm(a==='end'?'Arrêter la discussion ?':'Fermer les votes et révéler les identités ?'))await update(a);return;
+    case 'end':case 'results':if(confirm(a==='end'?(data.flight?'Interrompre cet essai ?':'Arrêter la discussion ?'):'Fermer les votes et révéler les identités ?'))await update(a);return;
     case 'delete':if(prompt('Pour supprimer toute la partie, recopie '+room)===room)await update(a,{confirm:room});return;
     case 'chaos':{
       const events=['Un vocal vient de partir par erreur dans le groupe familial.','Il reste 2 % de batterie sur le dernier téléphone.','Un inconnu propose son aide en échange d’une chanson en public.','Quelqu’un a coché « paiement en douze fois » pour tout le groupe.','La seule personne qui connaît le plan vient de s’endormir.','Un enfant de six ans vient de trouver la solution.'];
@@ -356,7 +370,8 @@ async function tick(){
   }
   setTimeout(tick,mode==='tv'?1100:2200);
 }
-if(!room)home(q.has('admin'));
+if(!room&&q.get('vol')==='demo')replay();
+else if(!room)home(q.has('admin'));
 else if(!/^[A-Z2-9]{6}$/.test(room)||!['player','host','tv'].includes(mode)){home();note('Vérifie ton code.')}
 else if(mode!=='player'&&!host){home(true);$('#resume').value=room}
 else{
@@ -366,6 +381,7 @@ else{
   }
   root.innerHTML='<div class="center"><h2>Connexion au salon…</h2><a class="brand" href="/">Retour à l’accueil</a></div>';
   if(mode!=='player')tick();
+  if(mode==='tv')setInterval(()=>{if(data?.flight&&!data.flight.over)radio(data)},1100);
   if(mode==='tv'&&navigator.wakeLock){
     const wake=()=>{if(!document.hidden)navigator.wakeLock.request('screen').catch(()=>{})};
     wake();document.addEventListener('visibilitychange',wake);

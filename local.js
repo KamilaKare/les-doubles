@@ -5,7 +5,7 @@ const api=require('./api/game');
 if(!process.env.LD_TEST_DB)process.env.LD_LOCAL='1';
 const localKey=process.env.ADMIN_KEY?'':require('node:crypto').randomBytes(18).toString('hex');
 process.env.ADMIN_KEY ||= localKey;
-const types={'/':'text/html','/style.css':'text/css','/app.js':'text/javascript','/qr.js':'text/javascript'};
+const types={'/':'text/html','/style.css':'text/css','/replay.json':'application/json','/flight.js':'text/javascript','/app.js':'text/javascript','/qr.js':'text/javascript'};
 http.createServer(async(req,res)=>{
   const path=req.url.split('?')[0];
   if(path==='/api/game'){

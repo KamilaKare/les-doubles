@@ -1,6 +1,6 @@
-# Les Doubles · Noël | Manche 1 — Qui suis-je ?
+# Les Doubles · Noël | Qui suis-je ? · Le traître · Décollage
 
-Une TV pour le canal des doubles, un téléphone pour piloter, un téléphone par joueur. Deux personnes prêtes suffisent. Aucun compte invité. Les amis peuvent suggérer un trait en privé, le joueur décide de l’accepter ou de le refuser. Le ton est taquin et bienveillant. Pas de présentateur IA ni de mission cachée. Les masques servent uniquement au jeu de reconnaissance.
+Une TV pour le canal des doubles, un téléphone pour piloter, un téléphone par joueur. Deux personnes prêtes suffisent. Aucun compte invité. Les amis peuvent suggérer un trait en privé, le joueur décide de l’accepter ou de le refuser. Le ton est taquin et bienveillant. Le traître reçoit une mission cachée. Les masques servent uniquement au jeu de reconnaissance.
 
 ## Installer sans terminal
 
@@ -70,3 +70,14 @@ Dans la console, sélectionne **2 · Le traître de Noël** avec au moins trois 
 Laisse Répliques vide pour quatre interventions par double en moyenne, ou saisis un total de 4 à 60. À mi-parcours, la photo innocente un tiers des doubles (arrondi inférieur). Un arrêt anticipé affiche aussi cet indice. À la fin, chacun vote une fois, même pour son propre double. Attends les votes avant de dévoiler le traître. Il est démasqué seulement s’il arrive seul en tête. La TV montre les totaux sans identifier les votants. En répétition, les huit figurants ne votent pas. Ajoute des invités pour tester le vote.
 
 Le compteur de la console indique les réservations IA restantes pour tout le salon, toutes manches confondues. Un tour commencé puis annulé ou remplacé par une réplique locale peut être décompté.
+
+## Manche 3 · Mission Noël
+
+Aperçu de 41 secondes sans compte ni IA sur [la page de démonstration](https://les-doubles.vercel.app/?vol=demo). Le fichier public replay.json provient d’un vol fictif local, reproductible avec `node tests/replay.js` (les réglages changent).
+
+1. Ouvre la console, reprends ton salon ou crée-le. Attends trois portraits prêts minimum. Pour tester hors IA, utilise Répétition avec huit figurants.
+2. Sur le PC, clique sur **Ouvrir la TV**, projette cet onglet en plein écran. Garde la TV visible et contrôle le salon depuis ton téléphone avec le code et la clé. Sans console ni TV visible, la simulation attend.
+3. Depuis le salon, l’entracte ou les résultats, appuie sur **Lancer le décollage**. Les trois à six doubles de quart décident en parallèle. Au-delà de six, les équipes tournent. Une page de manuel est détenue par un collègue. Le tableau affiche les réglages partagés. Une fois toutes les pages reçues, toutes les commandes doivent être correctes au même tour. Les équipiers sans commande peuvent refroidir ou stabiliser.
+4. Sur les téléphones, chaque joueur a deux messages privés par essai pour son agent en mode IA. Une consigne attend le prochain quart du double. Le SOS confirme un réglage, la réparation rend jusqu’à 30 points de coque, le vote à la majorité absolue des joueurs humains recharge et stabilise. Chaque aide collective fonctionne une fois par essai. Les figurants ne votent pas.
+5. Les mauvais ordres endommagent la coque. Une panne aléatoire survient après la montée. Atteins l’orbite en 20 tours avant épuisement de la coque, de l’énergie ou du carburant. Après un échec, utilise Relancer pour reprendre avec le bilan précédent et des réglages neufs, dans la limite de trois essais. Rouvrir le salon termine la mission et garde les portraits.
+6. La pause abandonne les ordres en vol. Le budget partagé de 400 réservations par salon reste décompté, y compris les tentatives abandonnées. Un essai complet coûte au plus 120 réservations hors interruptions. Chaque réservation peut entraîner une génération et une modération. La console signale les décisions locales en cas d’erreur, de répétition ou de budget épuisé. Le pilote de secours suit le tableau partagé. Les récompenses utilisent les commandes correctes, les partages, les erreurs et la durée maximale de réponse (premier ex æquo affiché).
