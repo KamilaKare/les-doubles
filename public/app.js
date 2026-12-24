@@ -256,18 +256,13 @@ function paint(){
   const changed=lastN!==s.chat?.at(-1)?.n,count=s.roster?.length;
   if(lastCount!==-1&&(count>lastCount||changed&&s.chat?.length))ding();
   lastCount=count;lastN=s.chat?.at(-1)?.n;
-  const sky=s.flight&&same&&mode==='tv'?$('.port'):null;
   root.className=mode==='tv'?(s.flight?'tele mission':'tele'):'';
   nav.innerHTML=mode==='tv'?btn('sound',sound?'🔊 Son':'🔇 Son','alt tiny')+btn('full','⛶ Plein écran','alt tiny'):tag(room);
+  if(s.flight&&mode==='tv'){renderFlight(s);if(!same)window.scrollTo(0,0);return}
   const oldScroll=$('.feedwrap')?.scrollTop;
   root.innerHTML=s.join?(s.open?join():'<h2 class="center">Les entrées sont fermées.</h2>'):
-     s.flight?(mode==='tv'?flightTV(s):mode==='host'?flightHost(s):flightPhone(s)):
+     s.flight?(mode==='host'?flightHost(s):flightPhone(s)):
      mode==='tv'?screen(s):mode==='host'?consoleView(s):phone(s);
-  if(sky){
-    $('.port').replaceWith(sky);
-    sky.dataset.level=s.flight.stage;sky.dataset.state=flightState(s.flight);
-  }
-  if(s.flight&&mode==='tv')radio(s);
   if(keep.secret==='traitor'&&$('#preset'))configureScene(true);
   for(const [id,v] of Object.entries(keep)){
     const e=document.getElementById(id);

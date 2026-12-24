@@ -111,12 +111,21 @@ aside{min-width:0}
 .port .void,.earth,.fire,.smoke,.blast{opacity:0}
 .port:not([data-level="0"]) .fire,.port[data-level="1"] .smoke,.port[data-level="3"] .earth,.port[data-level="4"] .earth{opacity:1}
 .port:not([data-level="0"]) .shake{animation:thrust .19s infinite alternate}
-.port[data-level="2"] .ground,.port[data-level="3"] .ground,.port[data-level="4"] .ground{transform:translateY(600px)}
-.port[data-level="2"] .ship{transform:translateY(-76px)}
-.port[data-level="3"] .ship{transform:translate(59px,-59px) scale(.8)}
+/* Même repère pour les quatre étapes : la base reste visible au décollage. */
+.port .ship{transform-origin:300px 295px;transform:translate(0,94px) rotate(0deg) scale(.52)}
+.port .arm{transform-origin:180px 250px;transition:transform .65s ease-in-out}
+.port:is([data-level="2"],[data-level="3"],[data-level="4"]) .arm{transform:scaleX(.18)}
+.port[data-level="2"] .ship{transform:translate(0,-95px) rotate(0deg) scale(.46);transition:transform 3.2s cubic-bezier(.58,.04,.68,1) .48s}
+.port[data-level="2"] .smoke{transition:opacity 2s .75s}
+.port[data-level="3"] .ground,.port[data-level="4"] .ground{transform:translateY(400px)}
+.port[data-level="3"] .ship{transform:translate(18px,-136px) rotate(9deg) scale(.39)}
 .port[data-level="3"] .void,.port[data-level="4"] .void{opacity:1}
-.port[data-level="4"] .ship{transform:translate(120px,24px) rotate(-32deg) scale(.58)}
-.port[data-state="alarm"] .shake{transform-origin:center;animation:tumble 1s infinite alternate ease-in-out}
+.port[data-level="4"] .ship{transform:translate(112px,-184px) rotate(53deg) scale(.26)}
+.port[data-level="4"] .earth{transform:translateY(55px)}
+.port .blast{transform-origin:300px 300px}
+.port[data-level="0"] .blast,.port[data-level="1"] .blast{translate:0 90px}
+.port[data-level="2"] .blast,.port[data-level="3"] .blast{translate:0 -115px}
+.port[data-state="alarm"] .shake{transform-origin:300px 295px;animation:tumble 1s infinite alternate ease-in-out}
 .port[data-state="lost"] .blast{opacity:1;animation:flashout 1.4s both}
 .port[data-state="lost"] .ship{opacity:0}
 .port[data-state="stop"] .fire,.port[data-state="stop"] .smoke{display:none}
@@ -124,7 +133,7 @@ aside{min-width:0}
 @keyframes steam{to{transform:translateY(-46px);opacity:.2}}
 @keyframes thrust{to{transform:translateY(-3px)}}
 @keyframes tumble{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
-@keyframes flashout{from{transform:translate(270px,270px) scale(.1)}to{transform:translate(-30px,-30px) scale(1.1)}}
+@keyframes flashout{from{transform:scale(.1)}to{transform:scale(.62)}}
 .instruments,.radio{padding:clamp(15px,1.4vw,32px);display:grid;gap:.8em}
 .instruments h2{color:#dfff82;margin:0;font-size:clamp(23px,2.4vw,50px)}
 .instruments h2.red{color:#ff997e}
