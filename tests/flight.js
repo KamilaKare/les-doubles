@@ -37,7 +37,16 @@ async function test(n){
    await p(i,'ready');
  }
  if(n===2){await h('start',400);return}
- const next=()=>{time+=12000;return h('tick')};
+ const next=async()=>{
+   let current=await h('state');
+   if(current.phase==='pause'){time+=12000;return h('tick')}
+   const t=current.turn;
+   for(let j=0;j<15;j++){
+     time+=6000; current=await h('tick');
+     if(current.phase==='break'||(current.turn>t&&!current.flight.finishing))return current;
+   }
+   throw Error('Aucun tour résolu');
+ };
  assert(ui.consoleView(await h('state')).includes('Lancer le décollage'));
  let s=await h('start');round++;
  assert.equal(s.flight.stage,0);assert(!JSON.stringify(s).includes('"table"'));
@@ -58,6 +67,10 @@ async function test(n){
  time+=11000;
  await Promise.all([h('tick'),h('tick'),h('tick')]);
  s=await h('state');assert.equal(s.turn,1);assert.equal(s.spent,Math.min(n,6));
+ assert.equal(s.chat.length,1);assert.equal(s.flight.remaining,Math.min(n,6)-1);
+ time+=4999;assert.equal((await h('tick')).chat.length,1);
+ time++;await Promise.all([h('tick'),h('tick')]);
+ assert.equal((await h('state')).chat.length,2);
  assert(ui.flightTV(s).includes('LD–03'));assert(ui.flightHost(s).includes('Équipage'));
  assert(ui.flightPhone(await p(1,'state')).includes('Oreillette'));
  ui.radio(s);assert(el['#transmissions'].innerHTML.includes('Pilote'));
@@ -65,14 +78,27 @@ async function test(n){
  const crew=new Set();
  for(let i=2;i<=10;i++){
    fail=i===4;s=await next();
-   if(fail)assert(s.fallback);
+   if(fail)assert(s.chat.at(-1)&&s.fallback);
    s.flight.team.forEach(x=>crew.add(x.name));
    if(i===6)assert(s.flight.alarm);
  }
  assert.equal(crew.size,n);
- assert.equal(s.flight.stage,4);assert.equal(s.phase,'break');
+ assert.equal(s.chat.length,10*Math.min(n,6));assert.equal(s.flight.stage,4);assert.equal(s.phase,'break');
  assert(ui.flightTV(s).includes('Mission accomplie'));
  assert.equal(s.spent,10*Math.min(6,n));
  await h('retry',400);assert(!(await h('lobby')).flight);
 }
 (async()=>{for(const n of [2,3,5,8,11])await test(n);assert.equal(peak,6);console.log('OK · décollage, rotation, concurrence, votes, incident, échec, victoire, reprise et vues simulées')})().catch(e=>{console.error(e);process.exitCode=1});
+
+// Reproduction du dernier tour : la coque cède alors qu’il reste du carburant.
+{
+ const sim=require('../lib/flight');
+ const g={people:{a:{},b:{},c:{}}};
+ sim.launch(g,['a','b','c']);
+ Object.assign(g.flight,{hull:9,stage:2,heat:93,balance:0,fuel:63,energy:56,
+   table:{Cap:2,'Poussée':4,Roulis:5},send:{Cap:2,'Poussée':4,Roulis:5}});
+ sim.resolve(g,[{id:'a',key:'Cap',order:2},{id:'b',key:'Poussée',order:4},{id:'c',key:'Roulis',order:2}],()=>{});
+ assert.match(g.flight.goal,/coque détruite/);
+ assert.equal(g.flight.fuel,58);assert.equal(g.flight.energy,52);
+ assert.match(g.flight.correction,/Roulis : 2 au lieu de 5/);
+}

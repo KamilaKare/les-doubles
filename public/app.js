@@ -203,6 +203,7 @@ function startPanel(s){
     <div class="eyebrow">03 · Coopération · 3 doubles minimum</div><h2>🚀 Mission Noël</h2>
     <p>20 tours pour décoller ensemble. Un manuel partagé, une panne surprise et trois essais. Ouvre la TV avant le départ.</p>
     <small>Jusqu’à ${Math.min(6,ready)*20} décisions IA par essai. Les postes tournent au-delà de six joueurs. Les téléphones donnent accès aux secours.</small>
+    <label>Temps de lecture par message<select id="pace"><option value="4">4 secondes · Dynamique</option><option selected value="5">5 secondes · Normal</option><option value="7">7 secondes · Tranquille</option><option value="9">9 secondes · Détente</option></select></label>
     ${btn('launch','Lancer le décollage','purple')}</section>
     <form class="card stack" id="start"><h2>Lancer une scène</h2>
     <label>Mode<select id="secret"><option value="no">1 · Découverte · Prénoms visibles</option><option value="yes" ${s.phase==='break'?'selected':''}>1 · Incognito · Deviner les doubles</option><option value="traitor">2 · 🕵🏾 Le traître de Noël</option></select></label>
@@ -294,7 +295,7 @@ async function nextAnswer(v){
 }
 async function act(a,arg,button){
   switch(a){
-    case 'launch':if(confirm('Lancer la mission avec tous les doubles prêts ?'))return update('start',{flight:true});return;
+    case 'launch':if(confirm('Lancer la mission avec tous les doubles prêts ?'))return update('start',{flight:true,pace:+val('pace')});return;
     case 'repair':case 'sos':if(confirm('Utiliser cette aide pour tout l’équipage ?'))return update(a);return;
     case 'admin':return home(true);
     case 'home':return home();
@@ -376,7 +377,7 @@ else{
   }
   root.innerHTML='<div class="center"><h2>Connexion au salon…</h2><a class="brand" href="/">Retour à l’accueil</a></div>';
   if(mode!=='player')tick();
-  if(mode==='tv')setInterval(()=>{if(data?.flight&&!data.flight.over)radio(data)},1100);
+
   if(mode==='tv'&&navigator.wakeLock){
     const wake=()=>{if(!document.hidden)navigator.wakeLock.request('screen').catch(()=>{})};
     wake();document.addEventListener('visibilitychange',wake);

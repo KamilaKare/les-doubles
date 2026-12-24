@@ -43,7 +43,8 @@ function begin(g,b){
   must(g.active.length>=2,'Il faut au moins deux doubles prêts.');
   if(b.flight===true){
     must(g.active.length>=3,'Il faut trois doubles prêts pour décoller.');
-    flight.launch(g,shuffled(g.active));return;
+    flight.launch(g,shuffled(g.active));
+    g.speed=g.flight.pace=num(b.pace??5,9,4);return;
   }
   g.flight=null;
   if(b.traitor)must(g.active.length>=3,'Il faut trois doubles prêts pour enquêter.');
@@ -116,9 +117,9 @@ function change(g,b,id,host){
       p.offers=p.offers.filter(x=>x!==o);break;
     }
     case 'repair':case 'sos':case 'boost':
-      must(g.flight&&g.phase==='play'&&g.active.includes(id)&&flight.help(g,id,b.op),'Aide déjà utilisée ou inutile pour le moment.');break;
+      must(g.flight&&!g.flight.ending&&g.phase==='play'&&g.active.includes(id)&&flight.help(g,id,b.op),'Aide déjà utilisée ou inutile pour le moment.');break;
     case 'hint':case 'joker':
-      must(!g.flight||b.op==='hint','Joker indisponible en vol.');
+      must(!g.flight||(!g.flight.ending&&b.op==='hint'),'Joker indisponible en vol.');
       must(g.phase==='play'&&g.active.includes(id)&&!g.secret&&!g.caseFile,'Disponible en découverte uniquement.');
       must(!p.hint&&!p.joker,'Ton intervention est en attente.');
       if(b.op==='hint'){must(p.hints>0&&live(g),'Oreillette indisponible.');p.hint=clean(b.text,120);p.hints--}
@@ -147,8 +148,8 @@ function change(g,b,id,host){
       flight.launch(g,g.active,g.flight);break;
     case 'start':begin(g,b);break;
     case 'pause':must(g.phase==='play');g.phase='pause';g.lock=null;break;
-    case 'resume':must(g.phase==='pause');g.phase='play';g.next=Date.now();break;
-    case 'end':must(['play','pause'].includes(g.phase));if(g.flight)flight.finish(g,'Vol interrompu');else end(g);break;
+    case 'resume':must(g.phase==='pause');g.phase='play';g.next=Date.now()+(g.flight?(g.flight.pace||5)*1000:0);break;
+    case 'end':must(['play','pause'].includes(g.phase)&&!g.flight?.ending);if(g.flight)flight.finish(g,'Vol interrompu');else end(g);break;
     case 'event':{
       must(!g.flight);
       must(['play','pause'].includes(g.phase)&&g.events.length<6,'Six événements maximum.');
@@ -198,10 +199,19 @@ async function handle(b,ip){
       must(host);
       if(g.phase!=='play')return view();
       if(g.flight){
-        if(ticket){
+        // Les décisions sont simultanées. La radio dépile une seule phrase par échéance.
+        const f=g.flight,delay=(f.pace||5)*1000;
+        if(!ticket&&(f.queue?.length||f.ending)){
+          if(g.next>Date.now())return view();
+          if(f.queue?.length){g.chat.push(f.queue.shift());g.next=Date.now()+delay}
+          else {g.phase='break';f.ending=false}
+        }else if(ticket){
           if(g.lock?.ticket!==ticket)return view();
+          const first=g.chat.length;
           flight.resolve(g,reply,message);
-          g.lock=null;g.next=Date.now()+8000;
+          f.queue=g.chat.splice(first+1);
+          if(g.phase==='break'){g.phase='play';f.ending=true}
+          g.lock=null;g.next=Date.now()+delay;
         }else{
           if(g.next>Date.now()||g.lock?.until>Date.now())return view();
           const team=flight.duty(g);

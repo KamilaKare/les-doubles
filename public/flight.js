@@ -82,20 +82,18 @@ function flightFooter(s){
   return f.over?awards(f):`<section class="radio"><div class="eyebrow">● &nbsp; Radio de bord &nbsp; / &nbsp; ${s.demo?'Répétition':s.fallback?'Secours local utilisé':'Équipage'}</div>
     <div id="transmissions"></div></section>`;
 }
-// Faire défiler toutes les paires de messages pendant la lecture du tour.
+// Le serveur cadence la diffusion commune à la TV et aux téléphones.
 function radio(s){
   const target=$('#transmissions');
   if(!target)return;
-  const team=s.flight.team;
-  const rows=s.turn?s.chat.slice(-team.length):team.map(a=>({author:a.name+' IA',text:a.job+' · Prêt au départ'}));
-  const offset=2*(Math.floor(Date.now()/3300)%Math.ceil(rows.length/2));
-  target.innerHTML=rows.slice(offset,offset+2).map(m=>`<div><b>${esc(m.author)}</b> ${esc(m.text)}</div>`).join('');
+  const m=s.chat.at(-1);
+  target.innerHTML=m?`<div><b>${esc(m.author)}</b> &nbsp;${esc(m.text)}</div>`:'Équipage en place. En attente du premier signal…';
 }
 function flightPhone(s){
   const f=s.flight,p=s.own,role=f.team.find(a=>a.me);
   return `<div class="stack narrow">${instruments(s)}
     ${f.over?awards(f):`<section class="card stack"><h3>${role?esc(role.job)+' · '+esc(role.key||'Transmission'):p.playing?'En relève':'Spectateur'}</h3>
-    ${p.playing&&s.phase==='play'?`
+    ${p.playing&&!f.finishing&&s.phase==='play'?`
     ${s.live&&p.hints&&!p.hint?`<form id="hint" class="stack"><label>Oreillette · ${p.hints} restantes<input id="hintText" required maxlength="120" placeholder="Attends le signal de Cindy !"></label><button>Souffler à mon double</button></form>`:p.hint?'Consigne en attente':''}
     <small>Une utilisation collective par aide et par essai.</small>
     ${!f.sos&&f.board.some(x=>x.includes('？'))?btn('sos','SOS · Révéler un réglage'):''}
@@ -109,7 +107,7 @@ function flightHost(s){
     <div class="line">${btn('screen','📺 Ouvrir la TV','purple')}${btn('play','Jouer aussi')}${tag(s.demo?'Répétition':Math.max(0,s.cap-s.spent)+' tours IA restants')}${s.fallback?tag(s.fallback+' décisions locales',true):''}</div>
     <div class="split"><div class="stack">${instruments(s)}
     <div class="line">${f.over?`${f.stage<4&&f.attempt<3?btn('retry','Relancer · Essai '+(f.attempt+1),''):''}${btn('lobby','Rouvrir le salon')}`:
-    btn(s.phase==='pause'?'resume':'pause',s.phase==='pause'?'Reprendre':'Pause')+btn('end','Interrompre le vol','danger')}</div>
+    btn(s.phase==='pause'?'resume':'pause',s.phase==='pause'?'Reprendre':'Pause')+(f.finishing?'':btn('end','Interrompre le vol','danger'))}</div>
     ${f.over?`<p>${esc(f.report.memory)}</p>${awards(f)}`:''}</div>
     <div class="card stack">${f.over?'<h3>Bilan des commandes</h3>'+f.report.stats.map(x=>`<div>${esc(x.name)} · ${x.good} réussies / ${x.errors} ratées · ${x.pages} pages</div>`).join(''):
     '<h3>Équipage de quart</h3>'+f.team.map(x=>`<div>${esc(x.name)} IA · ${x.job} · ${x.key||'Liaison'}</div>`).join('')}
@@ -124,7 +122,9 @@ async function replay(){
     const frames=await r.json();
     let i=0;
     function draw(){
-      renderFlight(frames[i]);
+      const frame=frames[i];
+      // Aperçu accéléré : une intervention représentative par tour.
+      renderFlight({...frame,chat:frame.chat.length?[frame.chat[i%frame.chat.length]]:[]});
       if(i+1<frames.length)setTimeout(()=>{i++;draw()},4100);
       else root.insertAdjacentHTML('beforeend','<p class="center"><a href="?vol=demo">Revoir le vol</a> · <a href="?admin=1">Organiser une partie</a></p>');
     }

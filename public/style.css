@@ -158,3 +158,4 @@ aside{min-width:0}
 @media(min-width:950px){.station{min-height:55vh}.station .instruments{align-content:space-evenly}}
 @media(max-width:850px){.station,#transmissions{grid-template-columns:1fr}.prizes,.stages{grid-template-columns:1fr 1fr}.meters{font-size:14px}.instruments{gap:10px}.port{min-height:360px}}
 @media(prefers-reduced-motion:reduce){.port *{animation:none!important;transition:none!important}}
+#transmissions{grid-template-columns:1fr;min-height:2.6em}
