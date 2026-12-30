@@ -1,0 +1,77 @@
+'use strict';
+const assert=require('node:assert/strict'),crypto=require('node:crypto'),vm=require('node:vm'),fs=require('node:fs');
+const key=()=>crypto.randomBytes(24).toString('hex');
+process.env.LD_LOCAL='1';delete process.env.VERCEL;delete process.env.OPENAI_API_KEY;
+process.env.ADMIN_KEY=key();
+const api=require('../api/quiz'),Q=require('../lib/quiz'),db=require('../lib/db');
+async function call(body,status=200){
+ let v;const res={statusCode:200,setHeader(){},end(s){v=JSON.parse(s)}};
+ await api({method:'POST',headers:{'content-type':'application/json'},body},res);
+ assert.equal(res.statusCode,status,v.error||body.op);return v;
+}
+const opts={mode:'team',count:2,style:2,level:0,seconds:0,cats:Q.categories};
+function surface(m){
+ const el={},doc={getElementById:id=>['root','nav','players','clock','time','count'].includes(id)?el[id]??={insertAdjacentHTML(){}}:null,addEventListener(){},body:{classList:{toggle(){},remove(){}}}};
+ const ui=vm.createContext({document:doc,window:{scrollTo(){}},URLSearchParams,localStorage:{getItem:()=>key(),setItem(){}},location:{search:'?r=ABCDEF&m='+m,origin:'https://example.org'},fetch:()=>new Promise(()=>{}),AbortSignal,setInterval(){},qrcode:require('../public/qr')});
+ vm.runInContext(fs.readFileSync('public/quiz.js','utf8').replace('function accept(v)','globalThis.renderState=accept;function accept(v)'),ui);
+ return v=>{ui.renderState(v);assert(el.root.innerHTML.length>25)};
+}
+async function run(){
+ const views=['host','tv','player'].map(surface);
+ const check=v=>{views[0](v);views[1](v);return v};
+ await call({op:'create',password:'wrong'},400);
+ const auth=await call({op:'create',password:process.env.ADMIN_KEY}),{room}=auth;
+ const ids=Array.from({length:7},key);
+ let step;
+ const h=async(op,extra={},status=200)=>{
+  const v=await call({...auth,op,step,...extra},status);
+  if(v.phase){step=v.step;check(v)}return v;
+ };
+ const p=(player,op,extra={},status=200)=>call({room,player,step,op,...extra},status);
+ await h('state');
+ views[2](await p(ids[0],'state'));
+ await Promise.all(ids.map((id,i)=>p(id,'join',{name:'Pilote '+i,icon:i})));
+ await p(ids[0],'draw',opts,400);
+ const first=await h('draw',opts);assert.deepEqual(first.sides.map(x=>x.members.length),[4,3]);
+ let prev=[];
+ for(let i=0;i<3;i++){
+  const r=await h('next');assert(!r.answer);
+  if(i===2){assert.equal(r.phase,'bet');assert(!r.title);
+   for(const id of ids)if((await p(id,'state')).can)await p(id,'bet',{amount:10});
+   await h('closeBet');
+  }
+  await h('go');
+  const g=(await db('read',{k:'Q:'+room,who:''})).g;
+  const value=Q.bank[g.cur.id].a[0],caps=[];
+  for(const id of ids){
+    const v=await p(id,'state');views[2](v);assert(!v.answer&&!v.results);
+    if(v.can){
+     caps.push(id);assert(!prev.includes(id));
+     if(!i)await p(id,'joker',{name:'double'});
+     await p(id,'answer',{value});
+    }
+    await p(id,'answer',{value},400);
+  }
+  prev=caps;assert.equal(caps.length,2);
+  const a=await h('grade');assert(a.results.every(x=>x.ok));
+  await h('grade',{},400);
+  const b=await h('correct',{id:0});assert(!b.results[0].ok);
+  assert.deepEqual((await h('correct',{id:0})).sides,a.sides);
+ }
+ assert.equal((await h('next')).phase,'done');await h('lobby');
+ await h('draw',{...opts,mode:'solo'});await h('next');await h('go');
+ const v=await p(ids[0],'state');
+ await p(ids[0],'joker',{name:'duel',target:v.mine===0?1:0});
+ const real=Date.now;Date.now=()=>v.end+100;
+ await p(ids[0],'answer',{value:'test'},400);await h('grade');
+ assert.equal((await h('next')).active.length,2);Date.now=real;
+ for(let n=6;n<=50;n++){
+  const g=Q.fresh();
+  for(let i=0;i<n;i++)g.people[i]={ref:String(i)};
+  Q.draw(g,{...opts,count:50});
+  assert.equal(new Set(g.deck).size,51);
+  assert(g.sides.every(x=>[3,4].includes(x.members.length)));
+ }
+ console.log('Quiz OK · 7 joueurs, régie, TV, équipes, finale, corrections, solo, défi, chrono');
+}
+run().catch(e=>{console.error(e);process.exitCode=1});
