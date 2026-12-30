@@ -16,7 +16,30 @@ function surface(m){
  vm.runInContext(fs.readFileSync('public/quiz.js','utf8').replace('function accept(v)','globalThis.renderState=accept;function accept(v)'),ui);
  return v=>{ui.renderState(v);assert(el.root.innerHTML.length>25)};
 }
+async function voiceGuard(){
+ const {voice}=require('../lib/tara'),original=global.WebSocket;
+ const title='Quelle est la capitale du Cameroun ?';
+ let transcript=title;
+ global.WebSocket=class {
+  constructor(){queueMicrotask(()=>{
+   const emit=data=>this.onmessage({data:JSON.stringify(data)});
+   emit({type:'response.output_audio.delta',delta:'AAAA'});
+   if(transcript)emit({type:'response.output_audio_transcript.done',transcript});
+   emit({type:'response.done',response:{status:'completed'}});
+  })}
+  close(){}
+ };
+ process.env.OPENAI_API_KEY='mock';
+ try{
+  assert.equal(await voice(title,{phase:'read'}),'AAAA');
+  transcript=title+' Yaoundé !';
+  await assert.rejects(voice(title,{phase:'read'}));
+  transcript='';
+  await assert.rejects(voice(title,{phase:'read'}));
+ }finally{global.WebSocket=original;delete process.env.OPENAI_API_KEY}
+}
 async function run(){
+ await voiceGuard();
  const views=['host','tv','player'].map(surface);
  const check=v=>{views[0](v);views[1](v);return v};
  await call({op:'create',password:'wrong'},400);
@@ -83,11 +106,19 @@ async function run(){
    for(const id of pair)await p(id,'bet',{amount:10});
    await h('closeBet');
   }
+  const current=(await db('read',{k:'Q:'+room,who:''})).g;
+  assert.equal(Q.reading(current),Q.bank[current.cur.id].q);
+  await h('grade',{},400);
   const live=await h('go');assert.equal(live.active.length,2);
   const ref=(await db('read',{k:'Q:'+room,who:''})).g.cur.id;
   for(const id of pair){
    const state=await p(id,'state');views[2](state);assert(state.can);
    await p(id,'answer',{value:Q.bank[ref].a[0]});
+   if(id===pair[0]){
+    await h('grade',{},400);
+    await h('audio',{},400);
+    assert.equal((await h('state')).answer,undefined);
+   }
   }
   const result=await h('grade');assert.equal(result.received,2);
   if(i===2)assert(result.results.every(x=>x.delta===10));

@@ -161,7 +161,7 @@ function localVoice(line){
 async function speak(){
  if(!tv||!enabled||!['read','show','draw','lobby','done'].includes(s?.phase))return;
  const id=epoch,read=s.phase==='read';
- const line=read?s.title+'. '+s.choices.join('. '):s.phase==='show'?'La bonne réponse était '+s.answer+'. '+s.explain+' '+s.comment:s.comment;
+ const line=read?s.title:s.phase==='show'?'La bonne réponse était '+s.answer+'. '+s.explain+' '+s.comment:s.comment;
  document.body.classList.add('talking');
  try{
   const {pcm}=await call('audio');
