@@ -25,6 +25,8 @@ function view(g,me,host,online){
    hints:c.type==='indices'?hints.slice(0,show?2:progress):[],start:c.start,end:c.end,seconds:c.duration,
    received:Object.keys(c.responses).length,own:c.responses[id]?.value,used:side?.used,power:c.powers[id],stake:c.bets[id],
    busy:g.lock>Date.now(),challenge:!!g.challenge});
+ if(host&&g.phase==='live')v.confirmed=Object.keys(c.responses).map(Number);
+ if(v.can&&g.phase==='live'&&!c.responses[id])v.draft=c.drafts?.[id];
  if(show){
    v.answer=q.a[0];v.explain=c.explain;v.offline=c.offline;
    v.results=eligible(g).map(s=>({id:s.id,answer:c.responses[s.id]?.value,ok:!!c.responses[s.id]?.ok,delta:s.delta,bet:c.bets[s.id],ai:!!c.responses[s.id]?.ai}));
@@ -47,7 +49,7 @@ async function main(b,ip){
  const host=typeof b.host==='string'&&timingSafeEqual(digest(b.host),digest(token));
  const me=typeof b.player==='string'&&/^[a-f0-9]{48}$/.test(b.player)?hash(k+b.player):'';
  check(host||me);
- if(!host&&op!=='state'&&op!=='join')await limit(me,60);
+ if(!host&&op!=='state'&&op!=='join')await limit(op==='draft'?'draft'+me:me,op==='draft'?240:60);
  for(let i=0;i<24;i++){
    const row=await db('read',{k,who:me});check(row,'Salon absent ou expiré.');
    const {g,v,online}=row,p=g.people[me],c=g.cur;
@@ -62,7 +64,7 @@ async function main(b,ip){
      g.people[me]={name,icon:b.icon,ref:nonce()};
    }else{
     check(g.step===b.step,'La partie a avancé.');
-    if(['answer','joker','bet'].includes(op)){
+    if(['draft','answer','joker','bet'].includes(op)){
       check(p&&c);Q.input(g,p,b);
     }else{
      check(host,'Accès organisateur requis.');
@@ -90,6 +92,7 @@ async function main(b,ip){
      }else if(op==='grade'){
        check(g.phase==='live'&&(Date.now()>=c.end||Object.keys(c.responses).length===eligible(g).length),'Réponses encore ouvertes.');
        check(!(g.lock>Date.now()),'Tara corrige déjà.');
+       Q.finalizeDrafts(g);
        g.lock=Date.now()+24000;
        if(!await db('save',{k,v,d:g}))continue;
        Q.evaluate(g);await tara.judge(g);Q.score(g);

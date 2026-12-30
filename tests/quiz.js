@@ -19,6 +19,7 @@ function surface(m){
   const html=el.root.innerHTML;
   assert(html.length>25);
   if(m==='player'){
+   if(v.phase==='live'&&v.can&&!v.own)assert(html.includes('Je valide ma réponse'));
    if(v.phase==='live'&&v.can&&!v.last&&!v.duel&&!v.power&&!v.own&&!v.used.length){
     assert(html.includes('🃏 Jokers'));
     assert(html.indexOf('data-op="joker"')<html.indexOf(v.choices.length?'class="options"':'id="answer"'));
@@ -30,6 +31,7 @@ function surface(m){
    assert(html.includes('id="setup"')&&html.includes('name="finalCat"'));
    if(m==='tv')assert(html.includes('data-op="settings"'));
   }
+  if(v.phase==='live')assert(html.includes('id="statusList"'));
   if(v.phase==='draw')assert(html.includes('Lancer le quiz →'));
   if(v.phase==='show')assert(html.includes(v.last?'Voir le podium →':v.challenge?'Lancer le défi →':'Suite →'));
   if(v.phase==='done')assert(html.includes('Rejouer'));
@@ -118,6 +120,7 @@ async function run(){
      if(!i)await p(id,'joker',{name:'double'});
      await p(id,'answer',{value});
     }
+    await p(id,'draft',{value,seq:1},400);
     await p(id,'answer',{value},400);
   }
   prev=caps;assert.equal(caps.length,2);
@@ -170,6 +173,52 @@ async function run(){
  assert.equal((await h('next')).phase,'done');
  assert.equal((await h('lobby')).mode,'team');
  await h('draw',opts,400);
+ // Un QCM et une saisie libre, avec une validation explicite et une automatique.
+ await h('draw',{...opts,mode:'test',cats:['Musique'],level:3});
+ for(let i=0;i<2;i++){
+  const r=await h('next');assert.equal(r.type,i?'open':'qcm');
+  const current=(await db('read',{k:'Q:'+room,who:''})).g;
+  const correct=Q.bank[current.cur.id].a[0];
+  const wrong=i?'autre':r.choices.find(x=>x!==correct);
+  const started=await h('go');
+  const [a,b]=pair;
+  const first=await p(a,'draft',{value:wrong,seq:1});
+  assert.equal(first.received,0);assert.equal(first.draft.value,wrong);
+  await p(a,'draft',{value:'',seq:2});
+  assert.equal((await p(a,'state')).draft.value,'');
+  await p(a,'draft',{value:correct,seq:4});
+  await p(a,'draft',{value:wrong,seq:3},400);
+  assert.equal((await p(a,'state')).draft.value,correct);
+  assert.equal((await p(b,'state')).draft,undefined);
+  assert.equal((await h('state')).draft,undefined);
+  await p(b,'draft',{value:wrong,seq:1});
+  if(!i)await p(b,'joker',{name:'half'});
+  await p(b,'answer',{value:correct});
+  await p(b,'draft',{value:wrong,seq:2},400);
+  const status=await h('state');
+  assert.equal(status.received,1);assert.equal(status.confirmed.length,1);
+  assert(!status.own&&!status.results&&!status.answer);
+  await h('grade',{},400);
+  Date.now=()=>started.end+5;
+  await p(a,'draft',{value:wrong,seq:5},400);
+  const graded=await h('grade');Date.now=real;
+  assert.equal(graded.received,2);
+  assert(graded.results.every(x=>x.ok&&x.answer===correct));
+  assert.equal(graded.results.find(x=>x.id===first.mine).delta,200);
+  assert(graded.results.find(x=>x.id!==first.mine).delta>200);
+ }
+ // Un choix supprimé par le 50/50 ne doit jamais être retenu à zéro.
+ const g0=Q.fresh();
+ g0.people.a={name:'A',ref:'a'};
+ Q.draw(g0,{...opts,mode:'solo',cats:['Musique'],level:3});Q.next(g0);
+ const c=g0.cur;g0.phase='live';c.start=Date.now();c.end=c.start+15000;
+ const incorrect=c.choices.find(x=>x!==Q.bank[c.id].a[0]);
+ c.choices=[Q.bank[c.id].a[0],incorrect,'autre'];
+ Q.input(g0,g0.people.a,{op:'draft',seq:1,value:incorrect});
+ Q.input(g0,g0.people.a,{op:'joker',name:'half'});
+ assert.equal(c.drafts[0].value,'');
+ Date.now=()=>c.end+1;Q.finalizeDrafts(g0);Date.now=real;
+ assert(!c.responses[0]);
  for(let n=6;n<=50;n++){
   const g=Q.fresh();
   for(let i=0;i<n;i++)g.people[i]={ref:String(i)};

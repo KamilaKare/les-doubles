@@ -7,11 +7,12 @@ const icons=Array.from('🦁🦋🐯🦊🐺🐼🦅🐨🐙🦉🐧🦌🐵🐶
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const btn=(op,label,cls='alt tiny',a='')=>`<button type="button" class="${cls}" data-op="${op}" ${a}>${label}</button>`;
 const tag=(line)=>`<div class="tara"><span class="orb">✦</span><div><div class="kicker">Tara · Présentatrice IA</div>${esc(line)}</div></div>`;
-const rules=`<details class="side"><summary>Comment jouer ?</summary><p>En solo, chacun répond sur son téléphone. En équipe, discutez et laissez le capitaine 👑 valider. Il change à chaque question. Une seule réponse, définitive.</p>
+const rules=`<details class="side"><summary>Comment jouer ?</summary><p>En solo, chacun répond sur son téléphone. En équipe, discutez et laissez le capitaine 👑 valider. Il change à chaque question. Modifiez votre choix jusqu’à la validation définitive. À zéro, le dernier choix sauvegardé est retenu sans bonus de vitesse.</p>
 <p>Bonne réponse · 100, 150 ou 200 points selon la difficulté, jusqu’à 50 de rapidité et 100 toutes les trois bonnes réponses consécutives. Erreur · 0 point. À l’estimation, la réponse la plus proche gagne. Avec les indices, la valeur descend de 300 à 100 points.</p>
 <p>Un joker par question, chacun une fois par partie. Le 50/50 retire deux choix. L’indice donne l’initiale ou une fourchette numérique. Le bouclier protège la série. Le double multiplie le gain par deux ou coûte 100 points. Le défi ajoute un face-à-face bonus de 100 points pour chaque bonne réponse.</p>
 <p>En finale, misez jusqu’à la moitié de votre score sur le thème annoncé. Seule la mise est gagnée ou perdue. Sans mise, le score reste inchangé.</p></details>`;
 let s,offset=0,locked=false,polling=false,revision=0,timeout,config,beepAt,autoAt=0;
+let choice='',seq=0,saveTimer,note='',sending=false;
 const host=staff&&localStorage.getItem('quiz-host:'+room);
 let player;
 if(room&&!staff){
@@ -95,12 +96,13 @@ function play(){
  const status=s.duel?'Défi · '+s.duel.map(id=>label(side(id))).join(' vs '):s.last?'Grande finale':'Question '+s.number+' / '+(s.total-1);
  const cap=s.mode==='team'?s.sides.filter(x=>s.active.includes(x.id)&&(staff||x===mine)).map(x=>`<span class="badge">${label(x)} · 👑 ${x.cap===s.me?'À toi de valider':name(x.cap)}</span>`).join(' '):'';
  const head=`<div class="line between"><span class="kicker">${status} · ${esc(s.cat)}</span>${read?'<b>Lecture · '+s.seconds+' s pour répondre ensuite</b>':'<span class="clock" id="clock"></span>'}</div>
- ${read?'':'<progress id="time"></progress>'}<div id="count"></div>${cap?'<div>'+cap+'</div>':''}${mine&&!s.can?'<p>'+(!s.active.includes(s.mine)?'Spectateur du défi':'Échangez vos idées, votre capitaine répond.')+'</p>':''}`;
+ ${read?'':'<progress id="time"></progress>'}<div id="count"></div>${staff&&!bet&&!read?'<div id="statusList" class="line"></div>':cap?'<div>'+cap+'</div>':''}${mine&&!s.can?'<p>'+(!s.active.includes(s.mine)?'Spectateur du défi':'Échangez vos idées, votre capitaine répond.')+'</p>':''}`;
  if(bet)return head+`<h1>Misez sur le thème <em>${esc(s.cat)}</em></h1><p>Une bonne réponse rapporte la mise, une erreur la fait perdre.</p>${able?`<form class="stack" id="wager"><label>De 0 à ${max} points<input name="amount" type="number" min="0" max="${max}" required value="${Math.ceil(max/2)}"></label><button>Valider la mise</button></form>`:s.bet!=null?'<b>Mise enregistrée · '+s.bet+' pts</b>':''}${rank()}`;
  const types={qcm:'QCM',open:'Réponse libre',indices:'Indices progressifs',estimation:'Au plus proche · nombre sans unité',vf:'Vrai ou faux'};
  const options=s.choices.map((x,i)=>`<button class="option" data-op="choice" data-id="${i}" ${!able||s.power?.remove?.includes(x)?'disabled':''}><i>${'ABCD'[i]}</i>${s.power?.remove?.includes(x)?'—':esc(x)}</button>`).join('');
  return head+`<h1>${esc(s.title)}</h1><div class="line"><strong>${types[s.type]}</strong><b id="pts"></b></div><div id="hints"></div>${jokers()}
- ${options?'<div class="options">'+options+'</div>':able?`<form id="answer" class="stack"><input maxlength="90" name="value" aria-label="Réponse" placeholder="Ta réponse…" autocomplete="off" ${s.type==='estimation'?'inputmode="decimal"':''} required><button>Valider ma réponse</button></form>`:''}
+ ${options?'<div class="options">'+options+'</div>':able?`<form id="answer" class="stack"><input maxlength="90" name="value" aria-label="Réponse" placeholder="Ta réponse…" autocomplete="off" ${s.type==='estimation'?'inputmode="decimal"':''} required></form>`:''}
+ ${able?`<div class="confirm stack"><button id="validate" type="button" data-op="validate" disabled>Je valide ma réponse</button><small id="draftNote" role="status"></small></div>`:''}
  ${s.own!=null?'<b class="good">✓ Réponse enregistrée · '+esc(s.own)+'</b>':''}
  ${read?tag('Préparez-vous… le chrono démarre après la lecture.')+(staff?btn('go','Démarrer le chrono manuellement',''):''):''}${admin&&!read?btn('grade','Corriger dès la clôture'):''}`;
 }
@@ -136,16 +138,71 @@ function render(){
  root.innerHTML=`<div class="stack ${staff?'':'narrow'}">${bar?'<div class="line controls">'+bar+'</div>':''}${main}</div>`;
  roster();
 }
+function paintChoice(){
+ const button=$('validate');if(!button)return;
+ const closed=Date.now()+offset>=s.end;
+ const invalid=s.type==='estimation'&&!/^\d{1,10}([.,]\d{1,4})?$/.test(choice.trim());
+ button.disabled=closed||sending||!choice.trim()||invalid;
+ button.textContent=sending?'Validation…':'Je valide ma réponse';
+ $('draftNote').textContent=closed?'Temps écoulé':note||'Modifiable avant validation. À zéro, le dernier choix sauvegardé compte.';
+ for(const b of root.querySelectorAll('[data-op="choice"]')){
+  const value=s.choices[Number(b.dataset.id)];
+  b.setAttribute('aria-pressed',String(choice===value));
+  b.disabled=closed||sending||!!s.power?.remove?.includes(value);
+ }
+ if($('answer'))$('answer').elements.value.readOnly=closed||sending;
+}
+function edit(value,delay=0){
+ if(sending||!s.can||s.phase!=='live'||s.own!=null||Date.now()+offset>=s.end)return;
+ choice=value;
+ clearTimeout(saveTimer);
+ const step=s.step,number=seq=Math.max(seq+1,Date.now());
+ const invalid=s.type==='estimation'&&value.trim()&&!/^\d{1,10}([.,]\d{1,4})?$/.test(value.trim());
+ note=invalid?'Nombre incomplet, saisis un nombre sans unité.':'Sauvegarde…';
+ paintChoice();
+ const save=async()=>{
+  if(s.step!==step||s.own!=null||number!==seq)return;
+  try{
+   const v=await call('draft',{value:invalid?'':value.trim(),seq:number});
+   if(s.step!==step||s.own!=null||number!==seq)return;
+   if(!invalid)note=v.draft?.value?'✓ Sauvegardé · modifiable jusqu’à validation ou fin du chrono.':'Choix effacé.';
+  }catch{
+   if(s.step!==step||s.own!=null||number!==seq)return;
+   note='Modification non sauvegardée. Réessaie ou valide directement.';
+  }
+  paintChoice();
+ };
+ if(delay&&s.end-Date.now()-offset>1300)saveTimer=setTimeout(save,delay);
+ else save();
+}
+async function confirmAnswer(){
+ if(locked||sending||!$('validate')||$('validate').disabled)return;
+ sending=true;paintChoice();
+ try{await act('answer',{value:choice.trim()})}
+ finally{sending=false;paintChoice()}
+}
+document.addEventListener('input',e=>{
+ if(e.target.form?.id==='answer')edit(e.target.value,260);
+});
 function accept(v){
  const old=s;
  const key=x=>JSON.stringify([x?.step,x?.me,x?.open,x?.own,x?.power,x?.bet,x?.challenge]);
  s=v;offset=(v.now||Date.now())-Date.now();
  if(!old||key(old)!==key(v)){
-  const draft=$('answer')?.elements.value.value;
+  if(old?.step!==v.step||old?.me!==v.me){
+   if(saveTimer)clearTimeout(saveTimer);
+   choice=v.draft?.value||'';seq=v.draft?.seq||0;note=choice?'✓ Sauvegardé · encore modifiable.':'';
+  }
+  if(v.power?.remove?.includes(choice)){
+   choice='';seq++;note='Choix retiré par le 50/50. Sélectionne une autre réponse.';
+  }
   render();
-  if(old?.step===v.step&&draft&&$('answer'))$('answer').elements.value.value=draft;
+  if($('answer'))$('answer').elements.value.value=choice;
+  paintChoice();
   if(old?.step!==v.step){window.scrollTo(0,0);autoAt=0;stopVoice();speak()}
  }else if(v.phase==='lobby'&&JSON.stringify(old.players)!==JSON.stringify(v.players))roster();
+ if($('statusList'))$('statusList').innerHTML=s.sides.filter(x=>s.active.includes(x.id)).map(x=>
+  `<span class="badge">${label(x)} ${s.mode==='team'?'· 👑 '+name(x.cap):''} ${s.confirmed?.includes(x.id)?'🟢 Validée':s.busy?'· Terminé':'🟠 En réflexion'}</span>`).join('');
  if($('pts'))$('pts').textContent=s.last?(s.stake!=null?'Mise · '+s.stake:''):s.points+' pts';
  if($('hints'))$('hints').textContent=s.hints.join(' · ');
  tick();
@@ -190,6 +247,7 @@ function tick(){
  if(!s||!['live','bet'].includes(s.phase))return;
  const left=Math.max(0,s.end-Date.now()-offset),secs=Math.ceil(left/1000);
  const ready=left===0||s.received===s.active.length;
+ if(ready)paintChoice();
  $('clock').textContent=ready?'Terminé':secs+' s';
  $('time').max=s.phase==='bet'?30:s.seconds;$('time').value=left/1000;
  $('count').textContent=ready?(s.phase==='bet'?'Mises closes':'Tara corrige…'):s.received+' / '+s.active.length+(s.phase==='bet'?' mises':' réponses');
@@ -215,7 +273,7 @@ document.addEventListener('submit',e=>{
  }
  if(f.id==='join')return act('join',{name:v.name,icon:Number(v.icon)});
  if(f.id==='wager')return act('bet',{amount:Number(v.amount)});
- if(f.id==='answer')act('answer',{value:v.value});
+ if(f.id==='answer')confirmAnswer();
 });
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-op]');if(!b)return;
@@ -238,7 +296,8 @@ document.addEventListener('click',async e=>{
  case 'redraw':return act('draw',config);
  case 'joker':if(key==='duel'){$('duels').hidden=!$('duels').hidden;return}return act(op,{name:key});
  case 'challenge':return act('joker',{name:'duel',target:Number(id)});
- case 'choice':return act('answer',{value:s.choices[Number(id)]});
+ case 'choice':return edit(s.choices[Number(id)]);
+ case 'validate':return confirmAnswer();
  }
  act(op);
 });

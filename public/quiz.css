@@ -68,3 +68,9 @@ progress{width:100%;height:12px;accent-color:var(--mint)}
 .jokers .line{margin-top:7px;gap:6px}
 .jokers button{min-height:42px;padding:8px 11px}
 .jokers #duels{margin-top:8px}
+.option[aria-pressed="true"]{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0 0 20px #ffda8040}
+.option[aria-pressed="true"] i{color:#211336;background:var(--gold)}
+.option[aria-pressed="true"]:after{content:"✓";margin-left:auto;color:var(--gold)}
+.confirm{position:sticky;bottom:0;padding:10px 0 max(12px,env(safe-area-inset-bottom));background:#100e29f5;gap:6px;z-index:2}
+.confirm small{text-align:center}
+#statusList{font-size:.82em}

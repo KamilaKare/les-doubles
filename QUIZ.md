@@ -15,6 +15,12 @@
 
 Avec exactement deux joueurs inscrits, choisir **Test 1 contre 1** dans Format. Chacun est capitaine de sa propre équipe pour toutes les questions. Choisir 2 questions pour une répétition courte avec finale. Au retour au salon, le format revient à **Équipes de 3 ou 4**. Il faudra six inscrits minimum pour le lancer. La rotation des capitaines se vérifie dans ce format normal.
 
+## Choisir puis valider
+
+Sur le téléphone, toucher une proposition ou écrire une réponse. Le choix reste modifiable et les jokers restent accessibles jusqu’au clic sur **Je valide ma réponse**. Le 50/50 peut retirer un choix provisoire. Dans ce cas, choisir à nouveau. Le bonus de vitesse dépend de la validation définitive. La TV montre qui a validé sans révéler les choix.
+
+À zéro, le serveur conserve le dernier choix sauvegardé, sans bonus de vitesse. Vérifier la mention **Sauvegardé**, surtout si la connexion est lente. Une saisie effacée ne compte pas. En équipe, seul le capitaine du tour choisit et valide. La mise de finale garde son bouton séparé.
+
 ## Barème
 
 100, 150 ou 200 points, plus 0 à 50 de rapidité et 100 toutes les trois bonnes réponses consécutives. Erreur ordinaire sans pénalité. Score plancher à zéro. Les estimations les plus proches gagnent, ex æquo inclus. Aux indices, 300 puis 200 puis 100 points sans bonus de vitesse. La finale fait uniquement gagner ou perdre la mise.
