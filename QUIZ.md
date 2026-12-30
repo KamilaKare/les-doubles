@@ -11,6 +11,10 @@
 7. Avant la dernière question, 30 secondes pour miser au maximum la moitié de son score. Sans mise, le score ne change pas. Afficher le podium et les distinctions. Photographier les scores avant **Rejouer**. Le salon conserve les joueurs et privilégie les questions inédites. Un retour au salon en cours de jeu efface les scores.
 8. Pour reprendre la régie sur un autre ordinateur, saisir la clé et le code du salon. N’activer le micro de Tara que sur un écran. Fermer les onglets et effacer les données du site sur un appareil partagé après usage.
 
+## Répétition à deux
+
+Avec exactement deux joueurs inscrits, choisir **Test 1 contre 1** dans Format. Chacun est capitaine de sa propre équipe pour toutes les questions. Choisir 2 questions pour une répétition courte avec finale. Au retour au salon, le format revient à **Équipes de 3 ou 4**. Il faudra six inscrits minimum pour le lancer. La rotation des capitaines se vérifie dans ce format normal.
+
 ## Barème
 
 100, 150 ou 200 points, plus 0 à 50 de rapidité et 100 toutes les trois bonnes réponses consécutives. Erreur ordinaire sans pénalité. Score plancher à zéro. Les estimations les plus proches gagnent, ex æquo inclus. Aux indices, 300 puis 200 puis 100 points sans bonus de vitesse. La finale fait uniquement gagner ou perdre la mise.

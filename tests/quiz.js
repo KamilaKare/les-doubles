@@ -32,6 +32,7 @@ async function run(){
  views[2](await p(ids[0],'state'));
  await Promise.all(ids.map((id,i)=>p(id,'join',{name:'Pilote '+i,icon:i})));
  await p(ids[0],'draw',opts,400);
+ await h('draw',{...opts,mode:'test'},400);
  const first=await h('draw',opts);assert.deepEqual(first.sides.map(x=>x.members.length),[4,3]);
  let prev=[];
  for(let i=0;i<3;i++){
@@ -65,6 +66,35 @@ async function run(){
  const real=Date.now;Date.now=()=>v.end+100;
  await p(ids[0],'answer',{value:'test'},400);await h('grade');
  assert.equal((await h('next')).active.length,2);Date.now=real;
+ await h('lobby');
+ const roster=(await h('state')).players;
+ for(const x of roster.slice(2))await h('remove',{ref:x.ref});
+ await h('draw',opts,400);
+ const test=await h('draw',{...opts,mode:'test'});
+ assert.equal(test.mode,'team');
+ assert.deepEqual(test.sides.map(x=>x.members.length),[1,1]);
+ assert.equal(new Set(test.sides.map(x=>x.name)).size,2);
+ const pair=[];
+ for(const id of ids)if(!(await p(id,'state')).join)pair.push(id);
+ for(let i=0;i<3;i++){
+  const question=await h('next');
+  if(i===2){
+   assert.equal(question.phase,'bet');
+   for(const id of pair)await p(id,'bet',{amount:10});
+   await h('closeBet');
+  }
+  const live=await h('go');assert.equal(live.active.length,2);
+  const ref=(await db('read',{k:'Q:'+room,who:''})).g.cur.id;
+  for(const id of pair){
+   const state=await p(id,'state');views[2](state);assert(state.can);
+   await p(id,'answer',{value:Q.bank[ref].a[0]});
+  }
+  const result=await h('grade');assert.equal(result.received,2);
+  if(i===2)assert(result.results.every(x=>x.delta===10));
+ }
+ assert.equal((await h('next')).phase,'done');
+ assert.equal((await h('lobby')).mode,'team');
+ await h('draw',opts,400);
  for(let n=6;n<=50;n++){
   const g=Q.fresh();
   for(let i=0;i<n;i++)g.people[i]={ref:String(i)};
@@ -72,6 +102,6 @@ async function run(){
   assert.equal(new Set(g.deck).size,51);
   assert(g.sides.every(x=>[3,4].includes(x.members.length)));
  }
- console.log('Quiz OK · 7 joueurs, régie, TV, équipes, finale, corrections, solo, défi, chrono');
+ console.log('Quiz OK · 1 contre 1 et retour au format normal, 7 joueurs, régie, TV, équipes, finale, corrections, solo, défi, chrono');
 }
 run().catch(e=>{console.error(e);process.exitCode=1});
