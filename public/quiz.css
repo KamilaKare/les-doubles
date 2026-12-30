@@ -63,3 +63,8 @@ progress{width:100%;height:12px;accent-color:var(--mint)}
 
 .tv .controls{position:sticky;top:0;z-index:5;padding:10px 0;background:#100e29f5;border-bottom:1px solid var(--border)}
 .tv #setup{font-size:17px}
+.jokers{background:#ffda8012;border:1px solid #ffda8090;padding:10px 12px;border-radius:16px}
+.jokers strong{color:var(--gold)}
+.jokers .line{margin-top:7px;gap:6px}
+.jokers button{min-height:42px;padding:8px 11px}
+.jokers #duels{margin-top:8px}

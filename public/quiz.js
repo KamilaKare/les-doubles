@@ -9,7 +9,7 @@ const btn=(op,label,cls='alt tiny',a='')=>`<button type="button" class="${cls}" 
 const tag=(line)=>`<div class="tara"><span class="orb">✦</span><div><div class="kicker">Tara · Présentatrice IA</div>${esc(line)}</div></div>`;
 const rules=`<details class="side"><summary>Comment jouer ?</summary><p>En solo, chacun répond sur son téléphone. En équipe, discutez et laissez le capitaine 👑 valider. Il change à chaque question. Une seule réponse, définitive.</p>
 <p>Bonne réponse · 100, 150 ou 200 points selon la difficulté, jusqu’à 50 de rapidité et 100 toutes les trois bonnes réponses consécutives. Erreur · 0 point. À l’estimation, la réponse la plus proche gagne. Avec les indices, la valeur descend de 300 à 100 points.</p>
-<p>Un joker par question, chacun une fois par partie. Le 50/50 retire deux choix. L’indice révèle l’initiale. Le bouclier protège la série. Le double multiplie le gain par deux ou coûte 100 points. Le défi ajoute un face-à-face bonus de 100 points pour chaque bonne réponse.</p>
+<p>Un joker par question, chacun une fois par partie. Le 50/50 retire deux choix. L’indice donne l’initiale ou une fourchette numérique. Le bouclier protège la série. Le double multiplie le gain par deux ou coûte 100 points. Le défi ajoute un face-à-face bonus de 100 points pour chaque bonne réponse.</p>
 <p>En finale, misez jusqu’à la moitié de votre score sur le thème annoncé. Seule la mise est gagnée ou perdue. Sans mise, le score reste inchangé.</p></details>`;
 let s,offset=0,locked=false,polling=false,revision=0,timeout,config,beepAt,autoAt=0;
 const host=staff&&localStorage.getItem('quiz-host:'+room);
@@ -69,7 +69,8 @@ function lobby(){
  <div class="pair">${select('mode','Format',[['solo','Individuel'],['team','Équipes de 3 ou 4'],['test','Test 1 contre 1']],s.mode||'solo')}<label>Questions + finale<input type="number" min="2" max="50" value="15" name="count" required></label>
  ${select('level','Difficulté',['Toutes','Facile','Moyen','Difficile'])}${select('seconds','Minuteur',[0,8,15,20,30,45,60].map(x=>[x,x?x+' s':'Auto']))}
  ${select('style','Ton de Tara',['Professionnel','Humour','Ambiance 237','Chambreur'],2)}${select('voice','Voix IA',[['marin','Marin'],['cedar','Cedar']])}</div>
- <details><summary>Catégories</summary><div class="pair">${s.categories.map(x=>`<label><input type="checkbox" name="cats" value="${esc(x)}" checked> ${esc(x)}</label>`).join('')}</div></details><button>Valider la sélection →</button></form>`:'';
+ ${select('finalCat','Thème de la finale',[['','Surprise parmi les catégories cochées'],...s.categories.map(x=>[x,x])],'')}
+ <details><summary>Catégories des questions ordinaires</summary><div class="pair">${s.categories.map(x=>`<label><input type="checkbox" name="cats" value="${esc(x)}" checked> ${esc(x)}</label>`).join('')}</div></details><button>Valider la sélection →</button></form>`:'';
  return `<div class="${staff?'cols':'narrow'}"><div class="stack"><h1>${staff?'Qui est de la partie ?':name(s.me)+' · En piste !'}</h1>${tag(s.comment)}<div id="players" class="stack"></div>${tv?'':rules}${admin?invite:''}</div>${tv?`<div class="stack"><div id="invite">${invite}</div><div id="settings" hidden>${form}</div></div>`:form}</div>`;
 }
 function teams(){
@@ -79,9 +80,13 @@ function rank(){
  return `<section class="card"><h2>Classement</h2>${s.sides.map((x,i)=>`<div class="row"><b>${s.sides.findIndex(t=>t.points===x.points)+1}</b><strong class="fill ${s.mine===x.id?'good':''}">${label(x)} ${x.streak>=3?'🔥':''}</strong><b>${x.points} pts</b></div>`).join('')}</section>`;
 }
 function jokers(){
- if(s.last||s.duel||s.power)return s.power?`<b>Joker activé · ${esc(s.power.hint||powers[s.power.name])}</b>`:'';
+ if(s.last||s.duel)return '<small>Pas de joker en finale ni pendant un défi.</small>';
+ if(staff)return '<small>🃏 Jokers sur le téléphone des capitaines ou des joueurs solo.</small>';
+ if(s.power)return `<b class="good">🃏 Joker activé · ${esc(s.power.hint||powers[s.power.name])}</b>`;
+ if(!s.can)return '<small>🃏 Seul le capitaine peut jouer un joker ce tour.</small>';
+ if(s.own!=null)return '';
  const list=Object.keys(powers).filter(k=>!s.used.includes(k)&&(k!=='half'||s.type==='qcm')&&(k!=='hint'||['qcm','open'].includes(s.type))&&(k!=='duel'||!s.challenge&&s.sides.length>1));
- return list.length?`<div class="line">${list.map(k=>btn('joker',powers[k],'alt tiny','data-key="'+k+'"')).join('')}</div><div hidden id="duels">${s.sides.filter(x=>x.id!==s.mine).map(x=>btn('challenge',label(x),'tiny','data-id="'+x.id+'"')).join(' ')}</div>`:'';
+ return list.length?`<section class="jokers"><strong>🃏 Jokers · ${list.length}</strong> <small>${s.phase==='read'?'Dès le départ du chrono':'Un seul avant de répondre'}</small><div class="line">${list.map(k=>btn('joker',powers[k],'tiny','data-key="'+k+'" '+(s.phase==='read'?'disabled':''))).join('')}</div><div hidden id="duels">${s.sides.filter(x=>x.id!==s.mine).map(x=>btn('challenge',label(x),'tiny','data-id="'+x.id+'"')).join(' ')}</div></section>`:'<small>🃏 Aucun joker disponible sur cette question.</small>';
 }
 const powers={half:'50/50',hint:'Indice',double:'×2 ou −100',shield:'Bouclier',duel:'Défier…'};
 function play(){
@@ -94,10 +99,10 @@ function play(){
  if(bet)return head+`<h1>Misez sur le thème <em>${esc(s.cat)}</em></h1><p>Une bonne réponse rapporte la mise, une erreur la fait perdre.</p>${able?`<form class="stack" id="wager"><label>De 0 à ${max} points<input name="amount" type="number" min="0" max="${max}" required value="${Math.ceil(max/2)}"></label><button>Valider la mise</button></form>`:s.bet!=null?'<b>Mise enregistrée · '+s.bet+' pts</b>':''}${rank()}`;
  const types={qcm:'QCM',open:'Réponse libre',indices:'Indices progressifs',estimation:'Au plus proche · nombre sans unité',vf:'Vrai ou faux'};
  const options=s.choices.map((x,i)=>`<button class="option" data-op="choice" data-id="${i}" ${!able||s.power?.remove?.includes(x)?'disabled':''}><i>${'ABCD'[i]}</i>${s.power?.remove?.includes(x)?'—':esc(x)}</button>`).join('');
- return head+`<h1>${esc(s.title)}</h1><div class="line"><strong>${types[s.type]}</strong><b id="pts"></b></div><div id="hints"></div>
+ return head+`<h1>${esc(s.title)}</h1><div class="line"><strong>${types[s.type]}</strong><b id="pts"></b></div><div id="hints"></div>${jokers()}
  ${options?'<div class="options">'+options+'</div>':able?`<form id="answer" class="stack"><input maxlength="90" name="value" aria-label="Réponse" placeholder="Ta réponse…" autocomplete="off" ${s.type==='estimation'?'inputmode="decimal"':''} required><button>Valider ma réponse</button></form>`:''}
  ${s.own!=null?'<b class="good">✓ Réponse enregistrée · '+esc(s.own)+'</b>':''}
- ${able?jokers():''}${read?tag('Préparez-vous… le chrono démarre après la lecture.')+(staff?btn('go','Démarrer le chrono manuellement',''):''):''}${admin&&!read?btn('grade','Corriger dès la clôture'):''}`;
+ ${read?tag('Préparez-vous… le chrono démarre après la lecture.')+(staff?btn('go','Démarrer le chrono manuellement',''):''):''}${admin&&!read?btn('grade','Corriger dès la clôture'):''}`;
 }
 function results(){
  return `<div class="cols"><div class="stack"><div class="kicker">${esc(s.title)}</div><h1 class="good">${esc(s.answer)}</h1>${tag(s.explain+' '+s.comment)}
@@ -133,7 +138,7 @@ function render(){
 }
 function accept(v){
  const old=s;
- const key=x=>JSON.stringify([x?.step,x?.open,x?.own,x?.power,x?.bet]);
+ const key=x=>JSON.stringify([x?.step,x?.me,x?.open,x?.own,x?.power,x?.bet,x?.challenge]);
  s=v;offset=(v.now||Date.now())-Date.now();
  if(!old||key(old)!==key(v)){
   const draft=$('answer')?.elements.value.value;

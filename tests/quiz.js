@@ -19,10 +19,15 @@ function surface(m){
   const html=el.root.innerHTML;
   assert(html.length>25);
   if(m==='player'){
+   if(v.phase==='live'&&v.can&&!v.last&&!v.duel&&!v.power&&!v.own&&!v.used.length){
+    assert(html.includes('🃏 Jokers'));
+    assert(html.indexOf('data-op="joker"')<html.indexOf(v.choices.length?'class="options"':'id="answer"'));
+   }
+   if(!v.can||v.last||v.duel||v.own)assert(!html.includes('data-op="joker"'));
    assert(!/data-op="(next|settings|lobby)"|id="setup"/.test(html));return;
   }
   if(v.phase==='lobby'){
-   assert(html.includes('id="setup"'));
+   assert(html.includes('id="setup"')&&html.includes('name="finalCat"'));
    if(m==='tv')assert(html.includes('data-op="settings"'));
   }
   if(v.phase==='draw')assert(html.includes('Lancer le quiz →'));
@@ -55,6 +60,30 @@ async function voiceGuard(){
 }
 async function run(){
  await voiceGuard();
+ const game=Q.fresh();
+ game.people.a={ref:'a',name:'A'};
+ for(const finalCat of Q.categories){
+  Q.draw(game,{...opts,mode:'solo',level:3,count:50,finalCat});
+  assert.equal(Q.bank[game.deck.at(-1)].cat,finalCat);
+  assert(game.deck.every(i=>Q.bank[i].level===3));
+  assert.equal(new Set(game.deck).size,51);
+ }
+ for(let i=0;i<100;i++){
+  const last=game.lastFinal;
+  Q.draw(game,{...opts,mode:'solo',cats:['Musique','Monde']});
+  Q.next(game);Q.next(game);Q.next(game);
+  assert.equal(game.phase,'bet');
+  assert.notEqual(game.lastFinal,last);
+ }
+ Q.draw(game,{...opts,mode:'solo',cats:['Musique'],finalCat:'Sport'});
+ assert.equal(Q.bank[game.deck.at(-1)].cat,'Sport');
+ assert(game.deck.slice(0,-1).every(i=>Q.bank[i].cat==='Musique'));
+ assert.throws(()=>Q.draw(game,{...opts,mode:'solo',finalCat:'inconnu'}),Q.Input);
+ const {pools}=require('../lib/quiz-bank.json');
+ for(const item of Q.bank.filter(x=>!x.type)){
+  assert(pools[item.pool].includes(item.a[0]));
+  assert(new Set(pools[item.pool]).size>=4);
+ }
  const views=['host','tv','player'].map(surface);
  const check=v=>{views[0](v);views[1](v);views[2]({...v,categories:undefined});return v};
  await call({op:'create',password:'wrong'},400);

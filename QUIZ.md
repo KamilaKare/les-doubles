@@ -26,3 +26,9 @@ Chaque joker est utilisable une fois par joueur ou équipe, un seul par question
 Même configuration Vercel et Supabase que Les Doubles. Les salons du quiz utilisent le préfixe Q: dans les RPC existantes. Aucune migration supplémentaire. Les réponses et le barème restent sur le serveur avant correction. Les pseudos et réponses sont visibles des participants après correction. OpenAI peut recevoir les variantes de réponse libre, les pseudonymes du classement et les statistiques de partie. La synthèse vocale et les commentaires utilisent des appels facturables. La voix du navigateur et les références locales servent de secours. Les questions proviennent de la banque locale, avec des séries thématiques. Relire les corrections en cas de contestation.
 
 Lancer npm test pour les simulations hors ligne. Avec Node 24, npm start ouvre le serveur de répétition sur http://127.0.0.1:3145/quiz et fournit une clé locale temporaire si ADMIN_KEY est absente. La mémoire du serveur local est réinitialisée à l’arrêt.
+
+## Thèmes et jokers
+
+Dans les réglages, **Thème de la finale** permet de choisir une catégorie indépendamment des questions ordinaires. **Surprise** pioche parmi les catégories cochées compatibles avec le niveau, en évitant la dernière finale du salon si possible. La finale est réservée avant les autres questions. En difficulté mixte, elle privilégie les questions difficiles inédites. Si la sélection est trop étroite, réduire le nombre de questions ou élargir les catégories.
+
+Les jokers apparaissent avant les réponses sur le téléphone. Ils sont visibles dès la lecture et activables pendant le chrono par le capitaine ou le joueur solo. Leur disponibilité dépend du type de question et des jokers déjà utilisés. Ni la finale ni les défis ne permettent de jouer un joker.
