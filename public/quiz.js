@@ -65,12 +65,12 @@ function select(key,title,values,selected=0){
 function lobby(){
  const qr=qrcode(0,'M');qr.addData(location.origin+link);qr.make();
  const invite=`<div class="card center stack"><div class="kicker">Scannez pour jouer</div><div class="qr">${qr.createSvgTag(5,12)}</div><div class="code">${room}</div>${admin?btn('copy','Copier le lien des joueurs'):'<p>'+esc(location.host)+'/quiz</p>'}</div>`;
- const form=admin?`<form id="setup" class="card stack"><h2>Préparer le quiz</h2>
+ const form=staff?`<form id="setup" class="card stack"><h2>Préparer le quiz</h2>
  <div class="pair">${select('mode','Format',[['solo','Individuel'],['team','Équipes de 3 ou 4'],['test','Test 1 contre 1']],s.mode||'solo')}<label>Questions + finale<input type="number" min="2" max="50" value="15" name="count" required></label>
  ${select('level','Difficulté',['Toutes','Facile','Moyen','Difficile'])}${select('seconds','Minuteur',[0,8,15,20,30,45,60].map(x=>[x,x?x+' s':'Auto']))}
  ${select('style','Ton de Tara',['Professionnel','Humour','Ambiance 237','Chambreur'],2)}${select('voice','Voix IA',[['marin','Marin'],['cedar','Cedar']])}</div>
  <details><summary>Catégories</summary><div class="pair">${s.categories.map(x=>`<label><input type="checkbox" name="cats" value="${esc(x)}" checked> ${esc(x)}</label>`).join('')}</div></details><button>Valider la sélection →</button></form>`:'';
- return `<div class="${staff?'cols':'narrow'}"><div class="stack"><h1>${staff?'Qui est de la partie ?':name(s.me)+' · En piste !'}</h1>${tag(s.comment)}<div id="players" class="stack"></div>${tv?'':rules}${admin?invite:''}</div>${tv?invite:form}</div>`;
+ return `<div class="${staff?'cols':'narrow'}"><div class="stack"><h1>${staff?'Qui est de la partie ?':name(s.me)+' · En piste !'}</h1>${tag(s.comment)}<div id="players" class="stack"></div>${tv?'':rules}${admin?invite:''}</div>${tv?`<div class="stack"><div id="invite">${invite}</div><div id="settings" hidden>${form}</div></div>`:form}</div>`;
 }
 function teams(){
  return `<div class="grid">${s.sides.map(x=>`<article class="side ${x.id===s.mine?'selected':''}"><strong>${label(x)}</strong>${s.mode==='team'?x.members.map(r=>'<p>'+name(r)+'</p>').join(''):''}</article>`).join('')}</div>`;
@@ -120,14 +120,15 @@ function render(){
  if(ph!=='lobby'&&s.mode==='team'&&s.players.length===2)
   nav.insertAdjacentHTML('beforeend','<b>Test 1 contre 1</b>');
  let bar='';
- if(admin){
+ if(staff){
+  if(tv&&ph==='lobby')bar+=btn('settings','Préparer le quiz →','');
   if(ph==='draw'||ph==='show')bar+=btn('next',ph==='draw'?'Lancer le quiz →':s.last?'Voir le podium →':s.challenge?'Lancer le défi →':'Suite →','');
   if(ph==='draw'&&config)bar+=btn('redraw','Remélanger');
-  if(['lobby','draw','show','done'].includes(ph))bar+=btn('comment','✦ Micro à Tara');
-  if(ph!=='lobby')bar+=btn('lobby',ph==='done'?'Rejouer':'Retour au salon');
+  if((admin||ph==='show'||ph==='done')&&['lobby','draw','show','done'].includes(ph))bar+=btn('comment','✦ Micro à Tara');
+  if(ph!=='lobby'&&(admin||ph==='done'))bar+=btn('lobby',ph==='done'?'Rejouer':'Retour au salon');
  }
  const main=ph==='lobby'?lobby():ph==='draw'?tag(s.comment)+teams()+rules:ph==='show'?results():ph==='done'?finish():play();
- root.innerHTML=`<div class="stack ${staff?'':'narrow'}">${bar?'<div class="line">'+bar+'</div>':''}${main}</div>`;
+ root.innerHTML=`<div class="stack ${staff?'':'narrow'}">${bar?'<div class="line controls">'+bar+'</div>':''}${main}</div>`;
  roster();
 }
 function accept(v){
@@ -215,6 +216,11 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-op]');if(!b)return;
  const {op,id,key,ref}=b.dataset;
  switch(op){
+ case 'settings':
+  $('settings').hidden=!$('settings').hidden;
+  $('invite').hidden=!$('settings').hidden;
+  b.textContent=$('settings').hidden?'Préparer le quiz →':'Afficher le QR code';
+  window.scrollTo(0,0);return;
  case 'avatar':$('join').elements.icon.value=id;document.querySelector('.avatars .selected')?.classList.remove('selected');b.classList.add('selected');return;
  case 'copy':try{await navigator.clipboard.writeText(location.origin+link);warn('Lien copié')}catch{prompt('Lien',location.origin+link)}return;
  case 'sound':

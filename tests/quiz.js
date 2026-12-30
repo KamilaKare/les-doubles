@@ -14,7 +14,22 @@ function surface(m){
  const el={},doc={getElementById:id=>['root','nav','players','clock','time','count'].includes(id)?el[id]??={insertAdjacentHTML(){}}:null,addEventListener(){},body:{classList:{toggle(){},remove(){}}}};
  const ui=vm.createContext({document:doc,window:{scrollTo(){}},URLSearchParams,localStorage:{getItem:()=>key(),setItem(){}},location:{search:'?r=ABCDEF&m='+m,origin:'https://example.org'},fetch:()=>new Promise(()=>{}),AbortSignal,setInterval(){},qrcode:require('../public/qr')});
  vm.runInContext(fs.readFileSync('public/quiz.js','utf8').replace('function accept(v)','globalThis.renderState=accept;function accept(v)'),ui);
- return v=>{ui.renderState(v);assert(el.root.innerHTML.length>25)};
+ return v=>{
+  ui.renderState(v);
+  const html=el.root.innerHTML;
+  assert(html.length>25);
+  if(m==='player'){
+   assert(!/data-op="(next|settings|lobby)"|id="setup"/.test(html));return;
+  }
+  if(v.phase==='lobby'){
+   assert(html.includes('id="setup"'));
+   if(m==='tv')assert(html.includes('data-op="settings"'));
+  }
+  if(v.phase==='draw')assert(html.includes('Lancer le quiz →'));
+  if(v.phase==='show')assert(html.includes(v.last?'Voir le podium →':v.challenge?'Lancer le défi →':'Suite →'));
+  if(v.phase==='done')assert(html.includes('Rejouer'));
+  if(['live','read','bet'].includes(v.phase))assert(!html.includes('data-op="next"'));
+ };
 }
 async function voiceGuard(){
  const {voice}=require('../lib/tara'),original=global.WebSocket;
@@ -41,7 +56,7 @@ async function voiceGuard(){
 async function run(){
  await voiceGuard();
  const views=['host','tv','player'].map(surface);
- const check=v=>{views[0](v);views[1](v);return v};
+ const check=v=>{views[0](v);views[1](v);views[2]({...v,categories:undefined});return v};
  await call({op:'create',password:'wrong'},400);
  const auth=await call({op:'create',password:process.env.ADMIN_KEY}),{room}=auth;
  const ids=Array.from({length:7},key);
