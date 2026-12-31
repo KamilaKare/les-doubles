@@ -46,6 +46,7 @@ async function poll(){
 }
 function start(){
  const manage=params.has('admin')||staff;
+ nav.innerHTML='<a href="/programme">✦ Programme de la soirée</a>';
  root.innerHTML=`<div class="hero"><section class="stack"><div class="kicker">31 décembre · Le grand quiz</div><h1 class="title">Cap sur <br><em>2027</em></h1>${tag('Du Cameroun au bout du monde… qui va finir l’année en tête ?')}</section>
  <form id="home" class="card stack"><h2>${manage?'Régie de la soirée':'Rejoindre la partie'}</h2>
  ${manage?'<label>Clé organisateur<input type="password" name="password" required autocomplete="current-password"></label>':''}
