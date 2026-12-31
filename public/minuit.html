@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap sur 2027 · Compte à rebours</title>
+<meta name="theme-color" content="#09090e">
+<script defer src="/minuit.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% 110%,#49301e,transparent 58%),#09090e;color:#fff8e9;display:grid;place-items:center;text-align:center;font-family:system-ui,sans-serif}
+body:before{content:'';position:fixed;inset:2.4vmin;border:1px solid #e8c78b55;outline:1px solid #e8c78b2b;outline-offset:5px;pointer-events:none;background:radial-gradient(circle,#ffd89860 1px,transparent 1.5px) 7px 25px/131px 125px,radial-gradient(circle,#fff6 1px,transparent 1.5px) 39px 9px/187px 163px}
+canvas{position:fixed;inset:0;pointer-events:none}
+main{position:relative;text-shadow:0 4px 30px #000;max-width:96vw}
+h1{font:italic min(9vw,12vh)/1.12 Georgia,serif;margin:0}
+#clock{font:bold min(20vw,40vh)/1.2 Arial,sans-serif;letter-spacing:-.055em;font-variant-numeric:tabular-nums;color:#ffdf9a;padding-right:.055em}
+#sub,#test{font:bold clamp(11px,1.65vw,28px) system-ui;letter-spacing:.23em;text-transform:uppercase;color:#f0d7ae}
+#test{position:fixed;top:6vh;color:white;letter-spacing:.06em}
+.final #clock{font-size:min(61vw,58vh)}
+.win #clock{font-size:min(36vw,51vh);background:linear-gradient(#b07a32,#fff4c9 42%,#dfa852 80%);background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none}
+nav{position:fixed;bottom:6vh;display:flex;gap:12px}
+a,button{cursor:pointer;color:#fff6e2;border-radius:32px;text-decoration:none;background:#191615;border:1px solid #efd19360;padding:10px 16px;font:600 14px system-ui}
+button{color:#181413;background:#edce95}
+:fullscreen nav{opacity:0}
+:fullscreen nav:hover,:fullscreen nav:focus-within{opacity:1}
+@media(max-height:500px){nav{bottom:3vh}a,button{padding:5px 12px}.final #clock{font-size:44vh}}
+</style></head>
+<body>
+<canvas aria-hidden="true"></canvas>
+<div id="test" hidden>Essai · <a href="/minuit?direct=1">Retour au direct</a></div>
+<main><h1 id="title">Cap sur 2027</h1><div id="clock" role="timer">--:--:--</div><div id="sub">✦ &nbsp; Minuit à Paris &nbsp; ✦</div></main>
+<nav><a href="/programme">Programme</a><button id="full">Plein écran</button></nav>
+</body></html>
